@@ -1,0 +1,541 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CalcPro - Traceur de Fonctions Mathématiques</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Orbitron:wght@400;500;700;900&family=JetBrains+Mono:wght@300;400;500&display=swap');
+        
+        :root {
+            --bg-primary: #0a0e14;
+            --bg-secondary: #151a23;
+            --bg-tertiary: #1f2633;
+            --accent-primary: #00ff88;
+            --accent-secondary: #00d4ff;
+            --text-primary: #e6e9f0;
+            --text-secondary: #8a95a8;
+            --border-color: #2a3441;
+            --shadow-glow: rgba(0, 255, 136, 0.3);
+            --shadow-deep: rgba(0, 0, 0, 0.6);
+        }
+        
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: 'JetBrains Mono', monospace;
+            background: linear-gradient(135deg, #0a0e14 0%, #1a1f2e 100%);
+            min-height: 100vh;
+            padding: 20px;
+            color: var(--text-primary);
+        }
+        
+        .back-btn {
+            position: fixed;
+            top: 20px;
+            left: 20px;
+            background: var(--bg-secondary);
+            border: 2px solid var(--accent-primary);
+            color: var(--accent-primary);
+            padding: 12px 24px;
+            border-radius: 10px;
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 0.9rem;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            z-index: 100;
+            text-decoration: none;
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+        }
+        
+        .back-btn:hover {
+            background: var(--accent-primary);
+            color: var(--bg-primary);
+            box-shadow: 0 0 20px var(--shadow-glow);
+            transform: translateX(-5px);
+        }
+        
+        .container {
+            max-width: 1600px;
+            margin: 0 auto;
+            padding-top: 80px;
+        }
+        
+        .header {
+            text-align: center;
+            margin-bottom: 40px;
+        }
+        
+        .header h1 {
+            font-family: 'Orbitron', sans-serif;
+            font-size: 3rem;
+            background: linear-gradient(135deg, var(--accent-primary), var(--accent-secondary));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            margin-bottom: 10px;
+        }
+        
+        .header p {
+            color: var(--text-secondary);
+            font-size: 1rem;
+        }
+        
+        .main-content {
+            display: grid;
+            grid-template-columns: 1fr 400px;
+            gap: 30px;
+            margin-bottom: 30px;
+        }
+        
+        .graph-section {
+            background: var(--bg-secondary);
+            border-radius: 20px;
+            padding: 30px;
+            border: 2px solid var(--border-color);
+            box-shadow: 0 20px 60px var(--shadow-deep);
+        }
+        
+        .canvas-container {
+            background: var(--bg-primary);
+            padding: 20px;
+            border-radius: 12px;
+            border: 1px solid var(--border-color);
+            min-height: 500px;
+            margin-bottom: 20px;
+        }
+        
+        .controls-section {
+            background: var(--bg-secondary);
+            border-radius: 20px;
+            padding: 30px;
+            border: 2px solid var(--border-color);
+            box-shadow: 0 20px 60px var(--shadow-deep);
+            max-height: calc(100vh - 180px);
+            overflow-y: auto;
+        }
+        
+        .control-group {
+            margin-bottom: 20px;
+        }
+        
+        .control-group label {
+            display: block;
+            color: var(--text-primary);
+            font-size: 0.9rem;
+            margin-bottom: 8px;
+            font-weight: 500;
+        }
+        
+        .control-group input,
+        .control-group select {
+            width: 100%;
+            padding: 12px;
+            background: var(--bg-primary);
+            border: 1px solid var(--border-color);
+            border-radius: 8px;
+            color: var(--text-primary);
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 0.9rem;
+            transition: all 0.3s ease;
+        }
+        
+        .control-group input:focus,
+        .control-group select:focus {
+            outline: none;
+            border-color: var(--accent-primary);
+            box-shadow: 0 0 10px var(--shadow-glow);
+        }
+        
+        .plot-btn {
+            background: linear-gradient(135deg, var(--accent-primary), #00cc66);
+            color: var(--bg-primary);
+            border: none;
+            border-radius: 10px;
+            padding: 14px 28px;
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 1rem;
+            font-weight: 700;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            width: 100%;
+            margin-top: 10px;
+        }
+        
+        .plot-btn:hover {
+            background: linear-gradient(135deg, #00ff99, var(--accent-primary));
+            box-shadow: 0 0 25px var(--shadow-glow);
+            transform: translateY(-2px);
+        }
+        
+        .examples-section {
+            background: var(--bg-tertiary);
+            padding: 20px;
+            border-radius: 12px;
+            margin-bottom: 20px;
+            border-left: 4px solid var(--accent-primary);
+        }
+        
+        .examples-section h3 {
+            color: var(--accent-primary);
+            font-size: 1rem;
+            margin-bottom: 15px;
+            font-family: 'Orbitron', sans-serif;
+        }
+        
+        .example-item {
+            background: var(--bg-primary);
+            padding: 10px 15px;
+            border-radius: 8px;
+            margin-bottom: 8px;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            font-size: 0.85rem;
+        }
+        
+        .example-item:hover {
+            background: var(--bg-secondary);
+            border-left: 3px solid var(--accent-primary);
+            padding-left: 18px;
+            color: var(--accent-primary);
+        }
+        
+        .grid-2 {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 15px;
+        }
+        
+        .section-title {
+            color: var(--accent-primary);
+            font-size: 0.9rem;
+            font-weight: 600;
+            margin-bottom: 15px;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+        
+        ::-webkit-scrollbar {
+            width: 8px;
+        }
+        
+        ::-webkit-scrollbar-track {
+            background: var(--bg-tertiary);
+            border-radius: 4px;
+        }
+        
+        ::-webkit-scrollbar-thumb {
+            background: var(--accent-primary);
+            border-radius: 4px;
+        }
+        
+        @media (max-width: 1200px) {
+            .main-content {
+                grid-template-columns: 1fr;
+            }
+            
+            .controls-section {
+                max-height: none;
+            }
+        }
+    </style>
+</head>
+<body>
+    <a href="index.html" class="back-btn">← Retour au Menu</a>
+    
+    <div class="container">
+        <div class="header">
+            <h1>📈 TRACEUR DE FONCTIONS</h1>
+            <p>Visualisez et analysez toutes vos fonctions mathématiques</p>
+        </div>
+        
+        <div class="main-content">
+            <div class="graph-section">
+                <div class="canvas-container">
+                    <canvas id="graphCanvas"></canvas>
+                </div>
+                
+                <div style="text-align: center; color: var(--text-secondary); font-size: 0.85rem;">
+                    <p>Utilisez la souris pour zoomer et vous déplacer sur le graphe</p>
+                </div>
+            </div>
+            
+            <div class="controls-section">
+                <div class="examples-section">
+                    <h3>💡 Exemples Rapides</h3>
+                    <div class="example-item" onclick="setFunction('sin(x)')">sin(x) - Sinus</div>
+                    <div class="example-item" onclick="setFunction('cos(x)')">cos(x) - Cosinus</div>
+                    <div class="example-item" onclick="setFunction('tan(x)')">tan(x) - Tangente</div>
+                    <div class="example-item" onclick="setFunction('x^2')">x² - Parabole</div>
+                    <div class="example-item" onclick="setFunction('x^3')">x³ - Cubique</div>
+                    <div class="example-item" onclick="setFunction('exp(x)')">exp(x) - Exponentielle</div>
+                    <div class="example-item" onclick="setFunction('log(x)')">log(x) - Logarithme</div>
+                    <div class="example-item" onclick="setFunction('sqrt(x)')">√x - Racine carrée</div>
+                    <div class="example-item" onclick="setFunction('1/x')">1/x - Inverse</div>
+                    <div class="example-item" onclick="setFunction('abs(x)')">|x| - Valeur absolue</div>
+                    <div class="example-item" onclick="setFunction('sin(x)*exp(-x/10)')">sin(x)·e^(-x/10) - Amortie</div>
+                    <div class="example-item" onclick="setFunction('x*sin(1/x)')">x·sin(1/x) - Oscillante</div>
+                </div>
+                
+                <h3 class="section-title">⚙️ Paramètres</h3>
+                
+                <div class="control-group">
+                    <label>🔢 Fonction f(x)</label>
+                    <input type="text" id="functionInput" placeholder="Ex: sin(x), x^2+3*x-1" value="sin(x)">
+                </div>
+                
+                <div class="grid-2">
+                    <div class="control-group">
+                        <label>X Min</label>
+                        <input type="number" id="xMin" value="-10" step="0.5">
+                    </div>
+                    <div class="control-group">
+                        <label>X Max</label>
+                        <input type="number" id="xMax" value="10" step="0.5">
+                    </div>
+                </div>
+                
+                <div class="grid-2">
+                    <div class="control-group">
+                        <label>Couleur</label>
+                        <select id="graphColor">
+                            <option value="#00ff88">Vert Néon</option>
+                            <option value="#00d4ff">Cyan</option>
+                            <option value="#ff3366">Rose</option>
+                            <option value="#ffaa00">Orange</option>
+                            <option value="#ff00ff">Magenta</option>
+                            <option value="#00ffff">Aqua</option>
+                        </select>
+                    </div>
+                    <div class="control-group">
+                        <label>Épaisseur</label>
+                        <input type="number" id="lineWidth" value="3" min="1" max="10">
+                    </div>
+                </div>
+                
+                <div class="control-group">
+                    <label>Nombre de Points (Précision)</label>
+                    <input type="number" id="graphPoints" value="300" min="50" max="1000" step="50">
+                </div>
+                
+                <button class="plot-btn" onclick="plotGraph()">📊 Tracer le Graphe</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let chartInstance = null;
+        
+        // Tracer le graphe par défaut au chargement
+        window.onload = function() {
+            plotGraph();
+        };
+        
+        function setFunction(func) {
+            document.getElementById('functionInput').value = func;
+            plotGraph();
+        }
+        
+        function plotGraph() {
+            const functionInput = document.getElementById('functionInput').value;
+            const xMin = parseFloat(document.getElementById('xMin').value);
+            const xMax = parseFloat(document.getElementById('xMax').value);
+            const numPoints = parseInt(document.getElementById('graphPoints').value);
+            const color = document.getElementById('graphColor').value;
+            const lineWidth = parseInt(document.getElementById('lineWidth').value);
+            
+            if (!functionInput) {
+                alert('Veuillez entrer une fonction');
+                return;
+            }
+            
+            if (xMin >= xMax) {
+                alert('X Min doit être inférieur à X Max');
+                return;
+            }
+            
+            try {
+                const step = (xMax - xMin) / numPoints;
+                const xValues = [];
+                const yValues = [];
+                
+                for (let i = 0; i <= numPoints; i++) {
+                    const x = xMin + i * step;
+                    xValues.push(x);
+                    
+                    try {
+                        const y = evaluateFunction(functionInput, x);
+                        if (isFinite(y) && !isNaN(y)) {
+                            yValues.push(y);
+                        } else {
+                            yValues.push(null);
+                        }
+                    } catch (error) {
+                        yValues.push(null);
+                    }
+                }
+                
+                const ctx = document.getElementById('graphCanvas').getContext('2d');
+                
+                if (chartInstance) {
+                    chartInstance.destroy();
+                }
+                
+                chartInstance = new Chart(ctx, {
+                    type: 'line',
+                    data: {
+                        labels: xValues.map(x => x.toFixed(2)),
+                        datasets: [{
+                            label: `f(x) = ${functionInput}`,
+                            data: yValues,
+                            borderColor: color,
+                            backgroundColor: color + '20',
+                            borderWidth: lineWidth,
+                            pointRadius: 0,
+                            pointHoverRadius: 6,
+                            tension: 0.1,
+                            spanGaps: false
+                        }]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: true,
+                        plugins: {
+                            legend: {
+                                display: true,
+                                labels: {
+                                    color: '#e6e9f0',
+                                    font: {
+                                        size: 16,
+                                        family: "'JetBrains Mono', monospace",
+                                        weight: 'bold'
+                                    }
+                                }
+                            },
+                            title: {
+                                display: true,
+                                text: `Graphe de f(x) = ${functionInput}`,
+                                color: '#00ff88',
+                                font: {
+                                    size: 20,
+                                    family: "'Orbitron', sans-serif",
+                                    weight: 'bold'
+                                }
+                            },
+                            tooltip: {
+                                backgroundColor: '#1f2633',
+                                titleColor: '#00ff88',
+                                bodyColor: '#e6e9f0',
+                                borderColor: '#00ff88',
+                                borderWidth: 2,
+                                padding: 12,
+                                callbacks: {
+                                    label: function(context) {
+                                        return `f(${context.label}) = ${context.parsed.y?.toFixed(4) || 'undefined'}`;
+                                    }
+                                }
+                            }
+                        },
+                        scales: {
+                            x: {
+                                type: 'linear',
+                                position: 'bottom',
+                                title: {
+                                    display: true,
+                                    text: 'x',
+                                    color: '#00ff88',
+                                    font: {
+                                        size: 18,
+                                        family: "'JetBrains Mono', monospace",
+                                        weight: 'bold'
+                                    }
+                                },
+                                ticks: {
+                                    color: '#8a95a8',
+                                    font: {
+                                        size: 12
+                                    },
+                                    callback: function(value) {
+                                        return value.toFixed(1);
+                                    }
+                                },
+                                grid: {
+                                    color: '#2a3441',
+                                    lineWidth: 1
+                                }
+                            },
+                            y: {
+                                title: {
+                                    display: true,
+                                    text: 'f(x)',
+                                    color: '#00ff88',
+                                    font: {
+                                        size: 18,
+                                        family: "'JetBrains Mono', monospace",
+                                        weight: 'bold'
+                                    }
+                                },
+                                ticks: {
+                                    color: '#8a95a8',
+                                    font: {
+                                        size: 12
+                                    },
+                                    callback: function(value) {
+                                        return value.toFixed(2);
+                                    }
+                                },
+                                grid: {
+                                    color: '#2a3441',
+                                    lineWidth: 1
+                                }
+                            }
+                        },
+                        interaction: {
+                            mode: 'nearest',
+                            intersect: false
+                        }
+                    }
+                });
+                
+            } catch (error) {
+                alert('Erreur dans la fonction: ' + error.message);
+            }
+        }
+        
+        function evaluateFunction(funcStr, x) {
+            let expr = funcStr.toLowerCase();
+            
+            // Remplacer x par sa valeur
+            expr = expr.replace(/x/g, `(${x})`);
+            
+            // Remplacer les fonctions et constantes
+            expr = expr.replace(/π/g, 'Math.PI');
+            expr = expr.replace(/e(?![a-z])/g, 'Math.E');
+            expr = expr.replace(/\^/g, '**');
+            
+            // Fonctions mathématiques
+            expr = expr.replace(/sin\(/g, 'Math.sin(');
+            expr = expr.replace(/cos\(/g, 'Math.cos(');
+            expr = expr.replace(/tan\(/g, 'Math.tan(');
+            expr = expr.replace(/sqrt\(/g, 'Math.sqrt(');
+            expr = expr.replace(/cbrt\(/g, 'Math.cbrt(');
+            expr = expr.replace(/abs\(/g, 'Math.abs(');
+            expr = expr.replace(/log\(/g, 'Math.log(');
+            expr = expr.replace(/exp\(/g, 'Math.exp(');
+            expr = expr.replace(/ln\(/g, 'Math.log(');
+            expr = expr.replace(/sinh\(/g, 'Math.sinh(');
+            expr = expr.replace(/cosh\(/g, 'Math.cosh(');
+            expr = expr.replace(/tanh\(/g, 'Math.tanh(');
+            
+            return eval(expr);
+        }
+    </script>
+</body>
+</html>

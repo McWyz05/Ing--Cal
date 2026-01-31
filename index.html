@@ -1,0 +1,419 @@
+// Ing--Cal - Licensed under MIT
+// Copyright (c) 2026 Ing--Cal Contributors
+
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Ingé-Cal - Suite d'Ingénierie Complète</title>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Orbitron:wght@400;500;700;900&family=JetBrains+Mono:wght@300;400;500&display=swap');
+        
+        :root {
+            --bg-primary: #0a0e14;
+            --bg-secondary: #151a23;
+            --bg-tertiary: #1f2633;
+            --accent-primary: #00d4ff;
+            --accent-secondary: #ff3366;
+            --accent-warning: #ffaa00;
+            --accent-success: #00ff88;
+            --text-primary: #e6e9f0;
+            --text-secondary: #8a95a8;
+            --border-color: #2a3441;
+            --shadow-glow: rgba(0, 212, 255, 0.3);
+            --shadow-deep: rgba(0, 0, 0, 0.6);
+        }
+        
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: 'JetBrains Mono', monospace;
+            background: linear-gradient(135deg, #0a0e14 0%, #1a1f2e 50%, #0a0e14 100%);
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+            position: relative;
+            overflow-x: hidden;
+        }
+        
+        body::before {
+            content: '';
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: 
+                radial-gradient(circle at 20% 30%, rgba(0, 212, 255, 0.08) 0%, transparent 50%),
+                radial-gradient(circle at 80% 70%, rgba(255, 51, 102, 0.08) 0%, transparent 50%),
+                radial-gradient(circle at 50% 50%, rgba(0, 255, 136, 0.05) 0%, transparent 50%);
+            pointer-events: none;
+            z-index: 0;
+            animation: pulse 8s ease-in-out infinite;
+        }
+        
+        @keyframes pulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.7; }
+        }
+        
+        .container {
+            max-width: 1400px;
+            width: 100%;
+            position: relative;
+            z-index: 1;
+            animation: slideIn 0.8s cubic-bezier(0.16, 1, 0.3, 1);
+        }
+        
+        @keyframes slideIn {
+            from {
+                opacity: 0;
+                transform: translateY(40px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+        
+        .header {
+            text-align: center;
+            margin-bottom: 60px;
+            animation: fadeIn 1s ease-out 0.2s both;
+        }
+        
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(-30px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        
+        .logo {
+            font-family: 'Orbitron', sans-serif;
+            font-weight: 900;
+            font-size: 4rem;
+            background: linear-gradient(135deg, var(--accent-primary), var(--accent-secondary), var(--accent-success));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            letter-spacing: 4px;
+            margin-bottom: 15px;
+            text-transform: uppercase;
+            animation: glow 3s ease-in-out infinite;
+        }
+        
+        @keyframes glow {
+            0%, 100% { filter: drop-shadow(0 0 20px rgba(0, 212, 255, 0.5)); }
+            50% { filter: drop-shadow(0 0 40px rgba(0, 212, 255, 0.8)); }
+        }
+        
+        .tagline {
+            color: var(--text-secondary);
+            font-size: 1.2rem;
+            letter-spacing: 2px;
+            margin-bottom: 10px;
+        }
+        
+        .subtitle {
+            color: var(--text-primary);
+            font-size: 0.95rem;
+            opacity: 0.8;
+        }
+        
+        .modules-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(350px, 1fr));
+            gap: 30px;
+            margin-bottom: 40px;
+        }
+        
+        .module-card {
+            background: var(--bg-secondary);
+            border-radius: 20px;
+            padding: 40px 30px;
+            border: 2px solid var(--border-color);
+            box-shadow: 
+                0 20px 60px var(--shadow-deep),
+                0 0 0 1px rgba(255, 255, 255, 0.05);
+            position: relative;
+            overflow: hidden;
+            cursor: pointer;
+            transition: all 0.4s cubic-bezier(0.16, 1, 0.3, 1);
+            animation: fadeIn 1s ease-out both;
+        }
+        
+        .module-card:nth-child(1) {
+            animation-delay: 0.3s;
+        }
+        
+        .module-card:nth-child(2) {
+            animation-delay: 0.4s;
+        }
+        
+        .module-card:nth-child(3) {
+            animation-delay: 0.5s;
+        }
+        
+        .module-card::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 5px;
+            background: linear-gradient(90deg, var(--card-color), transparent);
+            transition: all 0.4s ease;
+        }
+        
+        .module-card:hover {
+            transform: translateY(-10px);
+            border-color: var(--card-color);
+            box-shadow: 
+                0 30px 80px var(--shadow-deep),
+                0 0 40px var(--card-glow);
+        }
+        
+        .module-card:hover::before {
+            height: 100%;
+            opacity: 0.1;
+        }
+        
+        .module-card.calc {
+            --card-color: var(--accent-primary);
+            --card-glow: rgba(0, 212, 255, 0.4);
+        }
+        
+        .module-card.graph {
+            --card-color: var(--accent-success);
+            --card-glow: rgba(0, 255, 136, 0.4);
+        }
+        
+        .module-card.thermo {
+            --card-color: var(--accent-secondary);
+            --card-glow: rgba(255, 51, 102, 0.4);
+        }
+        
+        .module-icon {
+            font-size: 4rem;
+            margin-bottom: 20px;
+            display: block;
+            transition: transform 0.4s ease;
+        }
+        
+        .module-card:hover .module-icon {
+            transform: scale(1.2) rotate(5deg);
+        }
+        
+        .module-title {
+            font-family: 'Orbitron', sans-serif;
+            font-size: 1.6rem;
+            color: var(--card-color);
+            margin-bottom: 15px;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+        
+        .module-description {
+            color: var(--text-secondary);
+            font-size: 0.95rem;
+            line-height: 1.6;
+            margin-bottom: 20px;
+        }
+        
+        .module-features {
+            list-style: none;
+            padding: 0;
+            margin-bottom: 25px;
+        }
+        
+        .module-features li {
+            color: var(--text-primary);
+            font-size: 0.85rem;
+            padding: 8px 0;
+            padding-left: 25px;
+            position: relative;
+        }
+        
+        .module-features li::before {
+            content: '▸';
+            position: absolute;
+            left: 0;
+            color: var(--card-color);
+            font-weight: bold;
+        }
+        
+        .module-btn {
+            background: linear-gradient(135deg, var(--card-color), transparent);
+            color: var(--text-primary);
+            border: 2px solid var(--card-color);
+            border-radius: 12px;
+            padding: 14px 28px;
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 0.95rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            width: 100%;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+        
+        .module-btn:hover {
+            background: var(--card-color);
+            color: var(--bg-primary);
+            box-shadow: 0 0 30px var(--card-glow);
+            transform: translateY(-2px);
+        }
+        
+        .module-btn:active {
+            transform: translateY(0);
+        }
+        
+        .footer {
+            text-align: center;
+            padding: 30px;
+            color: var(--text-secondary);
+            font-size: 0.85rem;
+            border-top: 1px solid var(--border-color);
+            margin-top: 40px;
+        }
+        
+        .footer-links {
+            display: flex;
+            justify-content: center;
+            gap: 30px;
+            margin-bottom: 15px;
+        }
+        
+        .footer-links a {
+            color: var(--accent-primary);
+            text-decoration: none;
+            transition: all 0.3s ease;
+        }
+        
+        .footer-links a:hover {
+            color: var(--accent-success);
+            text-shadow: 0 0 10px var(--shadow-glow);
+        }
+        
+        @media (max-width: 768px) {
+            .logo {
+                font-size: 2.5rem;
+            }
+            
+            .tagline {
+                font-size: 1rem;
+            }
+            
+            .modules-grid {
+                grid-template-columns: 1fr;
+                gap: 20px;
+            }
+            
+            .module-card {
+                padding: 30px 20px;
+            }
+        }
+        
+        .badge {
+            display: inline-block;
+            background: var(--card-color);
+            color: var(--bg-primary);
+            padding: 4px 12px;
+            border-radius: 12px;
+            font-size: 0.7rem;
+            font-weight: 600;
+            margin-bottom: 15px;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1 class="logo">INGE-CAL</h1>
+            <p class="tagline">Suite d'Ingénierie Complète</p>
+            <p class="subtitle">Outils professionnels pour calculs, modélisation et simulation</p>
+        </div>
+        
+        <div class="modules-grid">
+            <!-- Module 1: Calculatrice Scientifique -->
+            <div class="module-card calc" onclick="window.location.href='calculatrice.html'">
+                <span class="badge" style="background: var(--accent-primary);">Module 1</span>
+                <span class="module-icon">🧮</span>
+                <h2 class="module-title">Calculatrice Scientifique</h2>
+                <p class="module-description">
+                    Calculatrice scientifique avancée avec toutes les fonctions mathématiques nécessaires aux ingénieurs.
+                </p>
+                <ul class="module-features">
+                    <li>Fonctions trigonométriques complètes</li>
+                    <li>Logarithmes et exponentielles</li>
+                    <li>Gestion de la mémoire</li>
+                    <li>Historique des calculs</li>
+                    <li>Modes DEG/RAD/GRAD</li>
+                    <li>Support clavier complet</li>
+                </ul>
+                <button class="module-btn">Lancer la Calculatrice</button>
+            </div>
+            
+            <!-- Module 2: Traceur de Fonctions -->
+            <div class="module-card graph" onclick="window.location.href='graphes.html'">
+                <span class="badge" style="background: var(--accent-success);">Module 2</span>
+                <span class="module-icon">📈</span>
+                <h2 class="module-title">Traceur de Fonctions</h2>
+                <p class="module-description">
+                    Visualisez et analysez toutes vos fonctions mathématiques avec des graphiques interactifs.
+                </p>
+                <ul class="module-features">
+                    <li>Traçage de courbes en temps réel</li>
+                    <li>Fonctions mathématiques illimitées</li>
+                    <li>Zoom et navigation interactive</li>
+                    <li>Export de graphiques</li>
+                    <li>Personnalisation des couleurs</li>
+                    <li>Analyse de points spécifiques</li>
+                </ul>
+                <button class="module-btn">Tracer des Graphes</button>
+            </div>
+            
+            <!-- Module 3: Simulation Thermodynamique -->
+            <div class="module-card thermo" onclick="window.location.href='simulation.html'">
+                <span class="badge" style="background: var(--accent-secondary);">Module 3</span>
+                <span class="module-icon">🔥</span>
+                <h2 class="module-title">Simulation Thermo & Fluides</h2>
+                <p class="module-description">
+                    Modélisation et simulation des phénomènes thermodynamiques et de mécanique des fluides.
+                </p>
+                <ul class="module-features">
+                    <li>Thermodynamique (Entropie, Enthalpie)</li>
+                    <li>Mécanique des fluides</li>
+                    <li>Écoulements multiphasiques</li>
+                    <li>Gradients de pression/température</li>
+                    <li>Échanges thermiques</li>
+                    <li>Visualisation 3D/2D interactive</li>
+                </ul>
+                <button class="module-btn">Lancer les Simulations</button>
+            </div>
+        </div>
+        
+        <div class="footer">
+            <div class="footer-links">
+                <a href="#documentation">📚 Documentation</a>
+                <a href="#aide">❓ Aide</a>
+                <a href="#apropos">ℹ️ À propos</a>
+            </div>
+            <p>Ingé-Cal v1.0 - Suite d'Ingénierie Professionnelle © 2026</p>
+            <p style="opacity: 0.6; font-size: 0.75rem; margin-top: 5px;">
+                Conçu pour les ingénieurs en thermodynamique, mécanique des fluides et génie chimique
+            </p>
+        </div>
+    </div>
+</body>
+</html>

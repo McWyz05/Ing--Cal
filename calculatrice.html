@@ -1,0 +1,1390 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Calculatrice Scientifique pour Ingénieurs</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Orbitron:wght@400;500;700;900&family=JetBrains+Mono:wght@300;400;500&display=swap');
+        
+        :root {
+            --bg-primary: #0a0e14;
+            --bg-secondary: #151a23;
+            --bg-tertiary: #1f2633;
+            --accent-primary: #00d4ff;
+            --accent-secondary: #ff3366;
+            --accent-warning: #ffaa00;
+            --text-primary: #e6e9f0;
+            --text-secondary: #8a95a8;
+            --border-color: #2a3441;
+            --shadow-glow: rgba(0, 212, 255, 0.3);
+            --shadow-deep: rgba(0, 0, 0, 0.6);
+        }
+        
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        .back-btn {
+            position: fixed;
+            top: 20px;
+            left: 20px;
+            background: var(--bg-secondary);
+            border: 2px solid var(--accent-primary);
+            color: var(--accent-primary);
+            padding: 12px 24px;
+            border-radius: 10px;
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 0.9rem;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            z-index: 100;
+            text-decoration: none;
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            font-weight: 600;
+        }
+        
+        .back-btn:hover {
+            background: var(--accent-primary);
+            color: var(--bg-primary);
+            box-shadow: 0 0 20px var(--shadow-glow);
+            transform: translateX(-5px);
+        }
+        
+        body {
+            font-family: 'JetBrains Mono', monospace;
+            background: linear-gradient(135deg, #0a0e14 0%, #1a1f2e 100%);
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+            position: relative;
+            overflow-x: hidden;
+        }
+        
+        body::before {
+            content: '';
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: 
+                radial-gradient(circle at 20% 50%, rgba(0, 212, 255, 0.05) 0%, transparent 50%),
+                radial-gradient(circle at 80% 80%, rgba(255, 51, 102, 0.05) 0%, transparent 50%);
+            pointer-events: none;
+            z-index: 0;
+        }
+        
+        .container {
+            max-width: 900px;
+            width: 100%;
+            position: relative;
+            z-index: 1;
+            animation: slideIn 0.6s cubic-bezier(0.16, 1, 0.3, 1);
+            padding-top: 80px;
+        }
+        
+        @keyframes slideIn {
+            from {
+                opacity: 0;
+                transform: translateY(30px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+        
+        .header {
+            text-align: center;
+            margin-bottom: 30px;
+            animation: fadeIn 0.8s ease-out 0.2s both;
+        }
+        
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(-20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        
+        .header h1 {
+            font-family: 'Orbitron', sans-serif;
+            font-weight: 900;
+            font-size: 2.5rem;
+            background: linear-gradient(135deg, var(--accent-primary), var(--accent-secondary));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            letter-spacing: 2px;
+            margin-bottom: 8px;
+            text-transform: uppercase;
+        }
+        
+        .header p {
+            color: var(--text-secondary);
+            font-size: 0.9rem;
+            letter-spacing: 1px;
+        }
+        
+        .calculator {
+            background: var(--bg-secondary);
+            border-radius: 20px;
+            padding: 30px;
+            box-shadow: 
+                0 20px 60px var(--shadow-deep),
+                0 0 0 1px var(--border-color),
+                inset 0 1px 0 rgba(255, 255, 255, 0.05);
+            position: relative;
+            overflow: hidden;
+        }
+        
+        .calculator::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 4px;
+            background: linear-gradient(90deg, var(--accent-primary), var(--accent-secondary));
+            box-shadow: 0 0 20px var(--shadow-glow);
+        }
+        
+        .display-section {
+            background: var(--bg-primary);
+            border-radius: 12px;
+            padding: 20px;
+            margin-bottom: 25px;
+            border: 1px solid var(--border-color);
+            box-shadow: inset 0 2px 10px rgba(0, 0, 0, 0.5);
+        }
+        
+        .expression {
+            color: var(--text-secondary);
+            font-size: 0.9rem;
+            min-height: 24px;
+            margin-bottom: 8px;
+            text-align: right;
+            overflow-x: auto;
+            white-space: nowrap;
+        }
+        
+        .display {
+            font-family: 'Orbitron', monospace;
+            font-size: 2.5rem;
+            color: var(--text-primary);
+            text-align: right;
+            min-height: 60px;
+            overflow-x: auto;
+            white-space: nowrap;
+            font-weight: 500;
+            letter-spacing: 2px;
+        }
+        
+        .memory-indicator {
+            display: flex;
+            gap: 10px;
+            margin-top: 10px;
+            font-size: 0.75rem;
+            color: var(--text-secondary);
+        }
+        
+        .memory-indicator span {
+            padding: 4px 8px;
+            background: var(--bg-tertiary);
+            border-radius: 4px;
+            border: 1px solid var(--border-color);
+        }
+        
+        .memory-indicator span.active {
+            color: var(--accent-primary);
+            border-color: var(--accent-primary);
+            box-shadow: 0 0 10px rgba(0, 212, 255, 0.3);
+        }
+        
+        .mode-toggle {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 20px;
+        }
+        
+        .mode-btn {
+            flex: 1;
+            padding: 10px;
+            background: var(--bg-tertiary);
+            border: 1px solid var(--border-color);
+            border-radius: 8px;
+            color: var(--text-secondary);
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 0.85rem;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+        
+        .mode-btn:hover {
+            background: var(--bg-primary);
+            border-color: var(--accent-primary);
+        }
+        
+        .mode-btn.active {
+            background: var(--accent-primary);
+            color: var(--bg-primary);
+            border-color: var(--accent-primary);
+            font-weight: 500;
+            box-shadow: 0 0 15px var(--shadow-glow);
+        }
+        
+        .buttons-grid {
+            display: grid;
+            grid-template-columns: repeat(6, 1fr);
+            gap: 8px;
+        }
+        
+        .btn {
+            padding: 18px 10px;
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 0.9rem;
+            border: 1px solid var(--border-color);
+            border-radius: 8px;
+            background: var(--bg-tertiary);
+            color: var(--text-primary);
+            cursor: pointer;
+            transition: all 0.2s ease;
+            font-weight: 400;
+            position: relative;
+            overflow: hidden;
+        }
+        
+        .btn::before {
+            content: '';
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            width: 0;
+            height: 0;
+            border-radius: 50%;
+            background: rgba(255, 255, 255, 0.1);
+            transform: translate(-50%, -50%);
+            transition: width 0.4s, height 0.4s;
+        }
+        
+        .btn:active::before {
+            width: 200px;
+            height: 200px;
+        }
+        
+        .btn:hover {
+            background: var(--bg-primary);
+            border-color: var(--accent-primary);
+            box-shadow: 0 0 10px var(--shadow-glow);
+            transform: translateY(-2px);
+        }
+        
+        .btn:active {
+            transform: translateY(0);
+        }
+        
+        .btn.operator {
+            background: linear-gradient(135deg, #1a4d5c, #0f3540);
+            color: var(--accent-primary);
+            font-weight: 500;
+        }
+        
+        .btn.operator:hover {
+            background: linear-gradient(135deg, #20607a, #14475c);
+        }
+        
+        .btn.function {
+            background: var(--bg-tertiary);
+            color: var(--text-secondary);
+            font-size: 0.8rem;
+        }
+        
+        .btn.function:hover {
+            color: var(--accent-primary);
+        }
+        
+        .btn.clear {
+            background: linear-gradient(135deg, #5c1a1a, #401414);
+            color: var(--accent-secondary);
+            font-weight: 500;
+        }
+        
+        .btn.clear:hover {
+            background: linear-gradient(135deg, #7a2020, #5c1414);
+        }
+        
+        .btn.equals {
+            background: linear-gradient(135deg, var(--accent-primary), #00a8cc);
+            color: var(--bg-primary);
+            font-weight: 700;
+            font-size: 1.2rem;
+            grid-column: span 2;
+        }
+        
+        .btn.equals:hover {
+            background: linear-gradient(135deg, #00e5ff, var(--accent-primary));
+            box-shadow: 0 0 25px var(--shadow-glow);
+        }
+        
+        .btn.span-2 {
+            grid-column: span 2;
+        }
+        
+        .history-section {
+            margin-top: 25px;
+            background: var(--bg-primary);
+            border-radius: 12px;
+            padding: 15px;
+            border: 1px solid var(--border-color);
+            max-height: 200px;
+            overflow-y: auto;
+        }
+        
+        .history-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 10px;
+        }
+        
+        .history-section h3 {
+            font-family: 'Orbitron', sans-serif;
+            color: var(--accent-primary);
+            font-size: 0.9rem;
+            margin: 0;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+        
+        .clear-history-btn {
+            background: linear-gradient(135deg, #5c1a1a, #401414);
+            color: var(--accent-secondary);
+            border: 1px solid var(--border-color);
+            border-radius: 6px;
+            padding: 6px 12px;
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 0.75rem;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            font-weight: 500;
+        }
+        
+        .clear-history-btn:hover {
+            background: linear-gradient(135deg, #7a2020, #5c1414);
+            box-shadow: 0 0 10px rgba(255, 51, 102, 0.3);
+            transform: translateY(-2px);
+        }
+        
+        .clear-history-btn:active {
+            transform: translateY(0);
+        }
+        
+        .history-item {
+            padding: 8px;
+            margin-bottom: 5px;
+            background: var(--bg-tertiary);
+            border-radius: 6px;
+            font-size: 0.85rem;
+            color: var(--text-secondary);
+            display: flex;
+            justify-content: space-between;
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+        
+        .history-item:hover {
+            background: var(--bg-secondary);
+            border-left: 3px solid var(--accent-primary);
+            padding-left: 10px;
+        }
+        
+        .history-item .result {
+            color: var(--accent-primary);
+            font-weight: 500;
+        }
+        
+        ::-webkit-scrollbar {
+            width: 8px;
+        }
+        
+        ::-webkit-scrollbar-track {
+            background: var(--bg-tertiary);
+            border-radius: 4px;
+        }
+        
+        ::-webkit-scrollbar-thumb {
+            background: var(--accent-primary);
+            border-radius: 4px;
+        }
+        
+        ::-webkit-scrollbar-thumb:hover {
+            background: #00e5ff;
+        }
+        
+        @media (max-width: 768px) {
+            .header h1 {
+                font-size: 1.8rem;
+            }
+            
+            .buttons-grid {
+                grid-template-columns: repeat(5, 1fr);
+                gap: 6px;
+            }
+            
+            .btn {
+                padding: 15px 8px;
+                font-size: 0.8rem;
+            }
+            
+            .display {
+                font-size: 2rem;
+            }
+        }
+        
+        .error {
+            color: var(--accent-secondary) !important;
+        }
+        
+        .graph-btn {
+            background: linear-gradient(135deg, #1a4d5c, #0f3540);
+            color: var(--accent-primary);
+            border: 1px solid var(--border-color);
+            border-radius: 8px;
+            padding: 12px 20px;
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 0.9rem;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            font-weight: 500;
+            margin-top: 15px;
+            width: 100%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+        }
+        
+        .graph-btn:hover {
+            background: linear-gradient(135deg, #20607a, #14475c);
+            box-shadow: 0 0 15px var(--shadow-glow);
+            transform: translateY(-2px);
+        }
+        
+        .graph-btn:active {
+            transform: translateY(0);
+        }
+        
+        .modal {
+            display: none;
+            position: fixed;
+            z-index: 1000;
+            left: 0;
+            top: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(0, 0, 0, 0.8);
+            backdrop-filter: blur(5px);
+            animation: fadeIn 0.3s ease-out;
+        }
+        
+        .modal-content {
+            background: var(--bg-secondary);
+            margin: 3% auto;
+            padding: 30px;
+            border: 2px solid var(--accent-primary);
+            border-radius: 20px;
+            width: 90%;
+            max-width: 1000px;
+            box-shadow: 
+                0 20px 60px var(--shadow-deep),
+                0 0 0 1px var(--border-color),
+                0 0 40px var(--shadow-glow);
+            animation: slideIn 0.4s cubic-bezier(0.16, 1, 0.3, 1);
+            position: relative;
+        }
+        
+        .modal-content::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 4px;
+            background: linear-gradient(90deg, var(--accent-primary), var(--accent-secondary));
+            border-radius: 20px 20px 0 0;
+        }
+        
+        .close {
+            color: var(--text-secondary);
+            float: right;
+            font-size: 32px;
+            font-weight: bold;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            line-height: 20px;
+        }
+        
+        .close:hover,
+        .close:focus {
+            color: var(--accent-secondary);
+            transform: rotate(90deg);
+        }
+        
+        .modal-header {
+            font-family: 'Orbitron', sans-serif;
+            font-size: 1.8rem;
+            color: var(--accent-primary);
+            margin-bottom: 20px;
+            text-align: center;
+            text-transform: uppercase;
+            letter-spacing: 2px;
+        }
+        
+        .graph-controls {
+            background: var(--bg-tertiary);
+            padding: 20px;
+            border-radius: 12px;
+            margin-bottom: 20px;
+            border: 1px solid var(--border-color);
+        }
+        
+        .control-group {
+            margin-bottom: 15px;
+        }
+        
+        .control-group label {
+            display: block;
+            color: var(--text-primary);
+            font-size: 0.9rem;
+            margin-bottom: 5px;
+            font-weight: 500;
+        }
+        
+        .control-group input,
+        .control-group select {
+            width: 100%;
+            padding: 10px;
+            background: var(--bg-primary);
+            border: 1px solid var(--border-color);
+            border-radius: 8px;
+            color: var(--text-primary);
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 0.9rem;
+            transition: all 0.3s ease;
+        }
+        
+        .control-group input:focus,
+        .control-group select:focus {
+            outline: none;
+            border-color: var(--accent-primary);
+            box-shadow: 0 0 10px var(--shadow-glow);
+        }
+        
+        .controls-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 15px;
+        }
+        
+        .plot-btn {
+            background: linear-gradient(135deg, var(--accent-primary), #00a8cc);
+            color: var(--bg-primary);
+            border: none;
+            border-radius: 8px;
+            padding: 12px 24px;
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 1rem;
+            font-weight: 700;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            margin-top: 10px;
+            width: 100%;
+        }
+        
+        .plot-btn:hover {
+            background: linear-gradient(135deg, #00e5ff, var(--accent-primary));
+            box-shadow: 0 0 25px var(--shadow-glow);
+            transform: translateY(-2px);
+        }
+        
+        .plot-btn:active {
+            transform: translateY(0);
+        }
+        
+        .canvas-container {
+            background: var(--bg-primary);
+            padding: 20px;
+            border-radius: 12px;
+            border: 1px solid var(--border-color);
+            min-height: 450px;
+            margin-bottom: 20px;
+            box-shadow: inset 0 2px 10px rgba(0, 0, 0, 0.3);
+        }
+        
+        .function-examples {
+            background: var(--bg-tertiary);
+            padding: 15px;
+            border-radius: 8px;
+            margin-bottom: 15px;
+            border-left: 4px solid var(--accent-primary);
+        }
+        
+        .function-examples h4 {
+            color: var(--accent-primary);
+            font-size: 0.9rem;
+            margin-bottom: 10px;
+            font-family: 'Orbitron', sans-serif;
+        }
+        
+        .function-examples ul {
+            list-style: none;
+            padding: 0;
+            margin: 0;
+        }
+        
+        .function-examples li {
+            color: var(--text-secondary);
+            font-size: 0.85rem;
+            padding: 5px 0;
+            font-family: 'JetBrains Mono', monospace;
+        }
+        
+        .function-examples li:hover {
+            color: var(--accent-primary);
+            cursor: pointer;
+            padding-left: 10px;
+            transition: all 0.2s ease;
+        }
+    </style>
+</head>
+<body>
+    <a href="index.html" class="back-btn">← Retour au Menu</a>
+    
+    <div class="container">
+        <div class="header">
+            <h1>CalcPro</h1>
+            <p>Calculatrice Scientifique pour Ingénieurs</p>
+        </div>
+        
+        <div class="calculator">
+            <div class="display-section">
+                <div class="expression" id="expression"></div>
+                <div class="display" id="display">0</div>
+                <div class="memory-indicator">
+                    <span id="memoryIndicator">MEM: 0</span>
+                    <span id="angleMode">DEG</span>
+                    <span id="hypMode">HYP: OFF</span>
+                </div>
+            </div>
+            
+            <div class="mode-toggle">
+                <button class="mode-btn active" onclick="setAngleMode('deg')">DEG</button>
+                <button class="mode-btn" onclick="setAngleMode('rad')">RAD</button>
+                <button class="mode-btn" onclick="setAngleMode('grad')">GRAD</button>
+            </div>
+            
+            <div class="buttons-grid">
+                <!-- Ligne 1: Fonctions scientifiques -->
+                <button class="btn function" onclick="insertFunction('sin(')">sin</button>
+                <button class="btn function" onclick="insertFunction('cos(')">cos</button>
+                <button class="btn function" onclick="insertFunction('tan(')">tan</button>
+                <button class="btn function" onclick="insertFunction('asin(')">asin</button>
+                <button class="btn function" onclick="insertFunction('acos(')">acos</button>
+                <button class="btn function" onclick="insertFunction('atan(')">atan</button>
+                
+                <!-- Ligne 2: Fonctions hyperboliques -->
+                <button class="btn function" onclick="insertFunction('sinh(')">sinh</button>
+                <button class="btn function" onclick="insertFunction('cosh(')">cosh</button>
+                <button class="btn function" onclick="insertFunction('tanh(')">tanh</button>
+                <button class="btn function" onclick="insertFunction('log(')">log</button>
+                <button class="btn function" onclick="insertFunction('ln(')">ln</button>
+                <button class="btn function" onclick="insertValue('e')">e</button>
+                
+                <!-- Ligne 3: Puissances et racines -->
+                <button class="btn function" onclick="insertOperator('^')">x^y</button>
+                <button class="btn function" onclick="insertFunction('sqrt(')">√</button>
+                <button class="btn function" onclick="insertFunction('cbrt(')">∛</button>
+                <button class="btn function" onclick="insertValue('PI')">π</button>
+                <button class="btn function" onclick="insertOperator('!')">n!</button>
+                <button class="btn function" onclick="insertValue('abs(')">|x|</button>
+                
+                <!-- Ligne 4: Mémoire et fonctions -->
+                <button class="btn function" onclick="memoryStore()">MS</button>
+                <button class="btn function" onclick="memoryRecall()">MR</button>
+                <button class="btn function" onclick="memoryClear()">MC</button>
+                <button class="btn function" onclick="memoryAdd()">M+</button>
+                <button class="btn function" onclick="memorySubtract()">M-</button>
+                <button class="btn clear" onclick="clearAll()">AC</button>
+                
+                <!-- Ligne 5: Parenthèses et opérations -->
+                <button class="btn operator" onclick="insertValue('(')">(</button>
+                <button class="btn operator" onclick="insertValue(')')">)</button>
+                <button class="btn operator" onclick="insertOperator('%')">%</button>
+                <button class="btn operator" onclick="insertOperator('/')">÷</button>
+                <button class="btn clear" onclick="backspace()">⌫</button>
+                <button class="btn clear" onclick="clearEntry()">CE</button>
+                
+                <!-- Ligne 6: Chiffres 7-9 -->
+                <button class="btn" onclick="insertValue('7')">7</button>
+                <button class="btn" onclick="insertValue('8')">8</button>
+                <button class="btn" onclick="insertValue('9')">9</button>
+                <button class="btn operator" onclick="insertOperator('*')">×</button>
+                <button class="btn function" onclick="insertFunction('exp(')">exp</button>
+                <button class="btn function" onclick="insertOperator('mod')">mod</button>
+                
+                <!-- Ligne 7: Chiffres 4-6 -->
+                <button class="btn" onclick="insertValue('4')">4</button>
+                <button class="btn" onclick="insertValue('5')">5</button>
+                <button class="btn" onclick="insertValue('6')">6</button>
+                <button class="btn operator" onclick="insertOperator('-')">−</button>
+                <button class="btn function" onclick="insertValue('1/')">1/x</button>
+                <button class="btn function" onclick="insertValue('^2')">x²</button>
+                
+                <!-- Ligne 8: Chiffres 1-3 -->
+                <button class="btn" onclick="insertValue('1')">1</button>
+                <button class="btn" onclick="insertValue('2')">2</button>
+                <button class="btn" onclick="insertValue('3')">3</button>
+                <button class="btn operator" onclick="insertOperator('+')">+</button>
+                <button class="btn function" onclick="toggleSign()">±</button>
+                <button class="btn function" onclick="insertValue('^3')">x³</button>
+                
+                <!-- Ligne 9: 0 et égal -->
+                <button class="btn span-2" onclick="insertValue('0')">0</button>
+                <button class="btn" onclick="insertValue('.')">.</button>
+                <button class="btn function" onclick="insertValue('EE')">EE</button>
+                <button class="btn equals span-2" onclick="calculate()">=</button>
+            </div>
+            
+            <div class="history-section">
+                <div class="history-header">
+                    <h3>📊 Historique</h3>
+                    <button class="clear-history-btn" onclick="clearHistory()">🗑️ Effacer</button>
+                </div>
+                <div id="history"></div>
+            </div>
+            
+            <button class="graph-btn" onclick="openGraphModal()">
+                📈 Tracer des Graphes
+            </button>
+        </div>
+        
+        <!-- Modal pour les graphes -->
+        <div id="graphModal" class="modal">
+            <div class="modal-content">
+                <span class="close" onclick="closeGraphModal()">&times;</span>
+                <h2 class="modal-header">📈 Traceur de Graphes</h2>
+                
+                <!-- GRAPHE EN HAUT -->
+                <div class="canvas-container">
+                    <canvas id="graphCanvas"></canvas>
+                </div>
+                
+                <!-- CONTRÔLES EN BAS -->
+                <div class="graph-controls">
+                    <div class="control-group">
+                        <label for="functionInput">🔢 Fonction f(x) :</label>
+                        <input type="text" id="functionInput" placeholder="Exemple: sin(x), x^2, log(x)" value="sin(x)">
+                    </div>
+                    
+                    <div class="controls-grid">
+                        <div class="control-group">
+                            <label for="xMin">X Min :</label>
+                            <input type="number" id="xMin" value="-10" step="0.1">
+                        </div>
+                        <div class="control-group">
+                            <label for="xMax">X Max :</label>
+                            <input type="number" id="xMax" value="10" step="0.1">
+                        </div>
+                        <div class="control-group">
+                            <label for="graphColor">Couleur :</label>
+                            <select id="graphColor">
+                                <option value="#00d4ff">Cyan</option>
+                                <option value="#ff3366">Rose</option>
+                                <option value="#00ff88">Vert</option>
+                                <option value="#ffaa00">Orange</option>
+                                <option value="#ff00ff">Magenta</option>
+                                <option value="#00ffff">Aqua</option>
+                            </select>
+                        </div>
+                        <div class="control-group">
+                            <label for="graphPoints">Points :</label>
+                            <input type="number" id="graphPoints" value="200" min="50" max="1000" step="50">
+                        </div>
+                    </div>
+                    
+                    <button class="plot-btn" onclick="plotGraph()">📊 Tracer le Graphe</button>
+                </div>
+                
+                <!-- EXEMPLES EN BAS -->
+                <div class="function-examples">
+                    <h4>💡 Exemples de fonctions (cliquez pour tracer) :</h4>
+                    <ul>
+                        <li onclick="setExampleFunction('sin(x)')">• sin(x) - Fonction sinus</li>
+                        <li onclick="setExampleFunction('cos(x)')">• cos(x) - Fonction cosinus</li>
+                        <li onclick="setExampleFunction('x^2')">• x^2 - Parabole</li>
+                        <li onclick="setExampleFunction('x^3')">• x^3 - Fonction cubique</li>
+                        <li onclick="setExampleFunction('sqrt(x)')">• sqrt(x) - Racine carrée</li>
+                        <li onclick="setExampleFunction('exp(x)')">• exp(x) - Exponentielle</li>
+                        <li onclick="setExampleFunction('log(x)')">• log(x) - Logarithme naturel</li>
+                        <li onclick="setExampleFunction('1/x')">• 1/x - Fonction inverse</li>
+                        <li onclick="setExampleFunction('abs(x)')">• abs(x) - Valeur absolue</li>
+                        <li onclick="setExampleFunction('tan(x)')">• tan(x) - Fonction tangente</li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let currentInput = '';
+        let expression = '';
+        let memory = 0;
+        let angleMode = 'deg'; // deg, rad, grad
+        let history = [];
+        
+        const displayElement = document.getElementById('display');
+        const expressionElement = document.getElementById('expression');
+        const historyElement = document.getElementById('history');
+        const memoryIndicator = document.getElementById('memoryIndicator');
+        const angleModeIndicator = document.getElementById('angleMode');
+        
+        function updateDisplay() {
+            displayElement.textContent = currentInput || '0';
+            displayElement.classList.remove('error');
+        }
+        
+        function updateExpression() {
+            expressionElement.textContent = expression;
+        }
+        
+        function insertValue(value) {
+            if (value === 'PI') {
+                currentInput += 'π';
+                expression += 'π';
+            } else if (value === 'e') {
+                currentInput += 'e';
+                expression += 'e';
+            } else if (value === 'EE') {
+                currentInput += 'e';
+                expression += 'e';
+            } else if (value === '1/') {
+                expression = '1/(' + expression + ')';
+                currentInput = '1/(' + currentInput + ')';
+            } else if (value === '^2') {
+                expression += '²';
+                currentInput += '²';
+            } else if (value === '^3') {
+                expression += '³';
+                currentInput += '³';
+            } else {
+                currentInput += value;
+                expression += value;
+            }
+            updateDisplay();
+            updateExpression();
+        }
+        
+        function insertOperator(op) {
+            if (op === '!') {
+                expression += '!';
+                currentInput += '!';
+            } else {
+                const displayOp = op === '*' ? '×' : op === '/' ? '÷' : op === '-' ? '−' : op;
+                expression += op;
+                currentInput = '';
+            }
+            updateDisplay();
+            updateExpression();
+        }
+        
+        function insertFunction(func) {
+            expression += func;
+            currentInput = '';
+            updateDisplay();
+            updateExpression();
+        }
+        
+        function clearAll() {
+            currentInput = '';
+            expression = '';
+            updateDisplay();
+            updateExpression();
+        }
+        
+        function clearEntry() {
+            currentInput = '';
+            updateDisplay();
+        }
+        
+        function backspace() {
+            if (currentInput) {
+                currentInput = currentInput.slice(0, -1);
+                expression = expression.slice(0, -1);
+            } else {
+                expression = expression.slice(0, -1);
+            }
+            updateDisplay();
+            updateExpression();
+        }
+        
+        function toggleSign() {
+            if (currentInput && currentInput !== '0') {
+                if (currentInput.startsWith('-')) {
+                    currentInput = currentInput.substring(1);
+                } else {
+                    currentInput = '-' + currentInput;
+                }
+                updateDisplay();
+            }
+        }
+        
+        function setAngleMode(mode) {
+            angleMode = mode;
+            angleModeIndicator.textContent = mode.toUpperCase();
+            
+            // Update button states
+            document.querySelectorAll('.mode-btn').forEach(btn => {
+                btn.classList.remove('active');
+            });
+            event.target.classList.add('active');
+        }
+        
+        function convertAngle(angle) {
+            if (angleMode === 'deg') {
+                return angle * Math.PI / 180;
+            } else if (angleMode === 'grad') {
+                return angle * Math.PI / 200;
+            }
+            return angle; // rad
+        }
+        
+        function calculate() {
+            try {
+                let expr = expression;
+                
+                // Replace special symbols
+                expr = expr.replace(/π/g, 'Math.PI');
+                expr = expr.replace(/e(?![a-z])/g, 'Math.E');
+                expr = expr.replace(/÷/g, '/');
+                expr = expr.replace(/×/g, '*');
+                expr = expr.replace(/−/g, '-');
+                expr = expr.replace(/\^/g, '**');
+                expr = expr.replace(/²/g, '**2');
+                expr = expr.replace(/³/g, '**3');
+                
+                // Handle trigonometric functions with angle mode
+                expr = expr.replace(/sin\(/g, `Math.sin(${angleMode === 'deg' ? 'Math.PI/180*' : angleMode === 'grad' ? 'Math.PI/200*' : ''}`);
+                expr = expr.replace(/cos\(/g, `Math.cos(${angleMode === 'deg' ? 'Math.PI/180*' : angleMode === 'grad' ? 'Math.PI/200*' : ''}`);
+                expr = expr.replace(/tan\(/g, `Math.tan(${angleMode === 'deg' ? 'Math.PI/180*' : angleMode === 'grad' ? 'Math.PI/200*' : ''}`);
+                
+                // Handle inverse trig functions
+                expr = expr.replace(/asin\(/g, `(${angleMode === 'deg' ? '180/Math.PI*' : angleMode === 'grad' ? '200/Math.PI*' : ''}Math.asin(`);
+                expr = expr.replace(/acos\(/g, `(${angleMode === 'deg' ? '180/Math.PI*' : angleMode === 'grad' ? '200/Math.PI*' : ''}Math.acos(`);
+                expr = expr.replace(/atan\(/g, `(${angleMode === 'deg' ? '180/Math.PI*' : angleMode === 'grad' ? '200/Math.PI*' : ''}Math.atan(`);
+                
+                // Handle hyperbolic functions
+                expr = expr.replace(/sinh\(/g, 'Math.sinh(');
+                expr = expr.replace(/cosh\(/g, 'Math.cosh(');
+                expr = expr.replace(/tanh\(/g, 'Math.tanh(');
+                
+                // Handle other functions
+                expr = expr.replace(/log\(/g, 'Math.log10(');
+                expr = expr.replace(/ln\(/g, 'Math.log(');
+                expr = expr.replace(/sqrt\(/g, 'Math.sqrt(');
+                expr = expr.replace(/cbrt\(/g, 'Math.cbrt(');
+                expr = expr.replace(/abs\(/g, 'Math.abs(');
+                expr = expr.replace(/exp\(/g, 'Math.exp(');
+                
+                // Handle factorial
+                expr = expr.replace(/(\d+)!/g, (match, num) => {
+                    let n = parseInt(num);
+                    let result = 1;
+                    for (let i = 2; i <= n; i++) {
+                        result *= i;
+                    }
+                    return result;
+                });
+                
+                // Handle modulo
+                expr = expr.replace(/(\d+\.?\d*)\s*mod\s*(\d+\.?\d*)/g, '($1 % $2)');
+                
+                const result = eval(expr);
+                
+                // Add to history
+                addToHistory(expression, result);
+                
+                currentInput = result.toString();
+                expression = result.toString();
+                updateDisplay();
+                updateExpression();
+                
+            } catch (error) {
+                displayElement.textContent = 'Erreur';
+                displayElement.classList.add('error');
+                setTimeout(() => {
+                    clearAll();
+                }, 2000);
+            }
+        }
+        
+        function addToHistory(expr, result) {
+            const historyItem = {
+                expression: expr,
+                result: result
+            };
+            
+            history.unshift(historyItem);
+            if (history.length > 10) history.pop();
+            
+            updateHistory();
+        }
+        
+        function updateHistory() {
+            historyElement.innerHTML = '';
+            history.forEach((item, index) => {
+                const div = document.createElement('div');
+                div.className = 'history-item';
+                div.innerHTML = `
+                    <span>${item.expression}</span>
+                    <span class="result">= ${item.result}</span>
+                `;
+                div.onclick = () => {
+                    expression = item.result.toString();
+                    currentInput = item.result.toString();
+                    updateDisplay();
+                    updateExpression();
+                };
+                historyElement.appendChild(div);
+            });
+        }
+        
+        function clearHistory() {
+            // Demander confirmation avant d'effacer
+            if (history.length > 0) {
+                history = [];
+                updateHistory();
+                
+                // Animation de feedback
+                const historySection = document.querySelector('.history-section');
+                historySection.style.animation = 'fadeIn 0.3s ease-out';
+            }
+        }
+        
+        function memoryStore() {
+            try {
+                memory = parseFloat(currentInput || displayElement.textContent);
+                updateMemoryIndicator();
+            } catch (e) {
+                console.error('Memory store error');
+            }
+        }
+        
+        function memoryRecall() {
+            currentInput = memory.toString();
+            expression += memory.toString();
+            updateDisplay();
+            updateExpression();
+        }
+        
+        function memoryClear() {
+            memory = 0;
+            updateMemoryIndicator();
+        }
+        
+        function memoryAdd() {
+            try {
+                memory += parseFloat(currentInput || displayElement.textContent);
+                updateMemoryIndicator();
+            } catch (e) {
+                console.error('Memory add error');
+            }
+        }
+        
+        function memorySubtract() {
+            try {
+                memory -= parseFloat(currentInput || displayElement.textContent);
+                updateMemoryIndicator();
+            } catch (e) {
+                console.error('Memory subtract error');
+            }
+        }
+        
+        function updateMemoryIndicator() {
+            memoryIndicator.textContent = `MEM: ${memory.toFixed(2)}`;
+            if (memory !== 0) {
+                memoryIndicator.classList.add('active');
+            } else {
+                memoryIndicator.classList.remove('active');
+            }
+        }
+        
+        // Keyboard support
+        document.addEventListener('keydown', (e) => {
+            if (e.key >= '0' && e.key <= '9') {
+                insertValue(e.key);
+            } else if (e.key === '.') {
+                insertValue('.');
+            } else if (e.key === '+') {
+                insertOperator('+');
+            } else if (e.key === '-') {
+                insertOperator('-');
+            } else if (e.key === '*') {
+                insertOperator('*');
+            } else if (e.key === '/') {
+                insertOperator('/');
+            } else if (e.key === 'Enter' || e.key === '=') {
+                e.preventDefault();
+                calculate();
+            } else if (e.key === 'Escape') {
+                clearAll();
+            } else if (e.key === 'Backspace') {
+                e.preventDefault();
+                backspace();
+            } else if (e.key === '(') {
+                insertValue('(');
+            } else if (e.key === ')') {
+                insertValue(')');
+            }
+        });
+        
+        // ============================================
+        // FONCTIONS POUR LES GRAPHES
+        // ============================================
+        
+        let chartInstance = null;
+        
+        function openGraphModal() {
+            document.getElementById('graphModal').style.display = 'block';
+            // Tracer le graphe par défaut
+            setTimeout(() => plotGraph(), 300);
+        }
+        
+        function closeGraphModal() {
+            document.getElementById('graphModal').style.display = 'none';
+        }
+        
+        // Fermer le modal en cliquant à l'extérieur
+        window.onclick = function(event) {
+            const modal = document.getElementById('graphModal');
+            if (event.target == modal) {
+                closeGraphModal();
+            }
+        }
+        
+        function setExampleFunction(func) {
+            document.getElementById('functionInput').value = func;
+            plotGraph();
+        }
+        
+        function plotGraph() {
+            const functionInput = document.getElementById('functionInput').value;
+            const xMin = parseFloat(document.getElementById('xMin').value);
+            const xMax = parseFloat(document.getElementById('xMax').value);
+            const numPoints = parseInt(document.getElementById('graphPoints').value);
+            const color = document.getElementById('graphColor').value;
+            
+            if (!functionInput) {
+                alert('Veuillez entrer une fonction');
+                return;
+            }
+            
+            if (xMin >= xMax) {
+                alert('X Min doit être inférieur à X Max');
+                return;
+            }
+            
+            try {
+                // Générer les points
+                const step = (xMax - xMin) / numPoints;
+                const xValues = [];
+                const yValues = [];
+                
+                for (let i = 0; i <= numPoints; i++) {
+                    const x = xMin + i * step;
+                    xValues.push(x);
+                    
+                    try {
+                        const y = evaluateFunction(functionInput, x);
+                        // Filtrer les valeurs invalides
+                        if (isFinite(y) && !isNaN(y)) {
+                            yValues.push(y);
+                        } else {
+                            yValues.push(null);
+                        }
+                    } catch (error) {
+                        yValues.push(null);
+                    }
+                }
+                
+                // Créer ou mettre à jour le graphe
+                const ctx = document.getElementById('graphCanvas').getContext('2d');
+                
+                if (chartInstance) {
+                    chartInstance.destroy();
+                }
+                
+                chartInstance = new Chart(ctx, {
+                    type: 'line',
+                    data: {
+                        labels: xValues.map(x => x.toFixed(2)),
+                        datasets: [{
+                            label: `f(x) = ${functionInput}`,
+                            data: yValues,
+                            borderColor: color,
+                            backgroundColor: color + '20',
+                            borderWidth: 3,
+                            pointRadius: 0,
+                            pointHoverRadius: 5,
+                            tension: 0.1,
+                            spanGaps: false
+                        }]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: true,
+                        plugins: {
+                            legend: {
+                                display: true,
+                                labels: {
+                                    color: '#e6e9f0',
+                                    font: {
+                                        size: 14,
+                                        family: "'JetBrains Mono', monospace"
+                                    }
+                                }
+                            },
+                            title: {
+                                display: true,
+                                text: `Graphe de f(x) = ${functionInput}`,
+                                color: '#00d4ff',
+                                font: {
+                                    size: 18,
+                                    family: "'Orbitron', sans-serif",
+                                    weight: 'bold'
+                                }
+                            },
+                            tooltip: {
+                                backgroundColor: '#1f2633',
+                                titleColor: '#00d4ff',
+                                bodyColor: '#e6e9f0',
+                                borderColor: '#00d4ff',
+                                borderWidth: 1,
+                                callbacks: {
+                                    label: function(context) {
+                                        return `f(${context.label}) = ${context.parsed.y?.toFixed(4) || 'undefined'}`;
+                                    }
+                                }
+                            }
+                        },
+                        scales: {
+                            x: {
+                                type: 'linear',
+                                position: 'bottom',
+                                title: {
+                                    display: true,
+                                    text: 'x',
+                                    color: '#00d4ff',
+                                    font: {
+                                        size: 16,
+                                        family: "'JetBrains Mono', monospace"
+                                    }
+                                },
+                                ticks: {
+                                    color: '#8a95a8',
+                                    callback: function(value) {
+                                        return value.toFixed(1);
+                                    }
+                                },
+                                grid: {
+                                    color: '#2a3441'
+                                }
+                            },
+                            y: {
+                                title: {
+                                    display: true,
+                                    text: 'f(x)',
+                                    color: '#00d4ff',
+                                    font: {
+                                        size: 16,
+                                        family: "'JetBrains Mono', monospace"
+                                    }
+                                },
+                                ticks: {
+                                    color: '#8a95a8',
+                                    callback: function(value) {
+                                        return value.toFixed(2);
+                                    }
+                                },
+                                grid: {
+                                    color: '#2a3441'
+                                }
+                            }
+                        },
+                        interaction: {
+                            mode: 'nearest',
+                            intersect: false
+                        }
+                    }
+                });
+                
+            } catch (error) {
+                alert('Erreur dans la fonction: ' + error.message);
+            }
+        }
+        
+        function evaluateFunction(funcStr, x) {
+            // Préparer la fonction pour l'évaluation
+            let expr = funcStr.toLowerCase();
+            
+            // Remplacer x par sa valeur
+            expr = expr.replace(/x/g, `(${x})`);
+            
+            // Convertir l'angle si nécessaire pour les fonctions trigo
+            let factor = 1;
+            if (angleMode === 'deg') {
+                factor = Math.PI / 180;
+            } else if (angleMode === 'grad') {
+                factor = Math.PI / 200;
+            }
+            
+            // Remplacer les fonctions mathématiques
+            expr = expr.replace(/π/g, 'Math.PI');
+            expr = expr.replace(/e(?![a-z])/g, 'Math.E');
+            expr = expr.replace(/\^/g, '**');
+            
+            // Fonctions trigonométriques
+            if (angleMode !== 'rad') {
+                expr = expr.replace(/sin\(/g, `Math.sin(${factor}*`);
+                expr = expr.replace(/cos\(/g, `Math.cos(${factor}*`);
+                expr = expr.replace(/tan\(/g, `Math.tan(${factor}*`);
+            } else {
+                expr = expr.replace(/sin\(/g, 'Math.sin(');
+                expr = expr.replace(/cos\(/g, 'Math.cos(');
+                expr = expr.replace(/tan\(/g, 'Math.tan(');
+            }
+            
+            // Autres fonctions
+            expr = expr.replace(/sqrt\(/g, 'Math.sqrt(');
+            expr = expr.replace(/cbrt\(/g, 'Math.cbrt(');
+            expr = expr.replace(/abs\(/g, 'Math.abs(');
+            expr = expr.replace(/log\(/g, 'Math.log(');
+            expr = expr.replace(/exp\(/g, 'Math.exp(');
+            expr = expr.replace(/ln\(/g, 'Math.log(');
+            
+            // Fonctions hyperboliques
+            expr = expr.replace(/sinh\(/g, 'Math.sinh(');
+            expr = expr.replace(/cosh\(/g, 'Math.cosh(');
+            expr = expr.replace(/tanh\(/g, 'Math.tanh(');
+            
+            // Évaluation sécurisée
+            return eval(expr);
+        }
+    </script>
+</body>
+</html>

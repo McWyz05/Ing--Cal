@@ -1,0 +1,1144 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CalcPro - Simulation Thermodynamique & Fluides</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Orbitron:wght@400;500;700;900&family=JetBrains+Mono:wght@300;400;500&display=swap');
+        
+        :root {
+            --bg-primary: #0a0e14;
+            --bg-secondary: #151a23;
+            --bg-tertiary: #1f2633;
+            --accent-primary: #ff3366;
+            --accent-secondary: #ffaa00;
+            --accent-success: #00ff88;
+            --accent-info: #00d4ff;
+            --text-primary: #e6e9f0;
+            --text-secondary: #8a95a8;
+            --border-color: #2a3441;
+            --shadow-glow: rgba(255, 51, 102, 0.3);
+            --shadow-deep: rgba(0, 0, 0, 0.6);
+        }
+        
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: 'JetBrains Mono', monospace;
+            background: linear-gradient(135deg, #0a0e14 0%, #1a1f2e 100%);
+            min-height: 100vh;
+            padding: 20px;
+            color: var(--text-primary);
+        }
+        
+        .back-btn {
+            position: fixed;
+            top: 20px;
+            left: 20px;
+            background: var(--bg-secondary);
+            border: 2px solid var(--accent-primary);
+            color: var(--accent-primary);
+            padding: 12px 24px;
+            border-radius: 10px;
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 0.9rem;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            z-index: 100;
+            text-decoration: none;
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+        }
+        
+        .back-btn:hover {
+            background: var(--accent-primary);
+            color: var(--bg-primary);
+            box-shadow: 0 0 20px var(--shadow-glow);
+            transform: translateX(-5px);
+        }
+        
+        .container {
+            max-width: 1800px;
+            margin: 0 auto;
+            padding-top: 80px;
+        }
+        
+        .header {
+            text-align: center;
+            margin-bottom: 40px;
+        }
+        
+        .header h1 {
+            font-family: 'Orbitron', sans-serif;
+            font-size: 2.8rem;
+            background: linear-gradient(135deg, var(--accent-primary), var(--accent-secondary));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            margin-bottom: 10px;
+        }
+        
+        .header p {
+            color: var(--text-secondary);
+            font-size: 1rem;
+        }
+        
+        .tabs {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 30px;
+            justify-content: center;
+            flex-wrap: wrap;
+        }
+        
+        .tab-btn {
+            background: var(--bg-secondary);
+            border: 2px solid var(--border-color);
+            color: var(--text-secondary);
+            padding: 15px 30px;
+            border-radius: 12px;
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 0.9rem;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            font-weight: 500;
+        }
+        
+        .tab-btn:hover {
+            border-color: var(--accent-primary);
+            color: var(--text-primary);
+        }
+        
+        .tab-btn.active {
+            background: var(--accent-primary);
+            color: var(--bg-primary);
+            border-color: var(--accent-primary);
+            box-shadow: 0 0 20px var(--shadow-glow);
+        }
+        
+        .tab-content {
+            display: none;
+        }
+        
+        .tab-content.active {
+            display: block;
+            animation: fadeIn 0.4s ease-out;
+        }
+        
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        
+        .simulation-grid {
+            display: grid;
+            grid-template-columns: 1fr 400px;
+            gap: 30px;
+            margin-bottom: 30px;
+        }
+        
+        .visualization-section {
+            background: var(--bg-secondary);
+            border-radius: 20px;
+            padding: 30px;
+            border: 2px solid var(--border-color);
+            box-shadow: 0 20px 60px var(--shadow-deep);
+        }
+        
+        .canvas-container {
+            background: var(--bg-primary);
+            padding: 20px;
+            border-radius: 12px;
+            border: 1px solid var(--border-color);
+            min-height: 400px;
+            margin-bottom: 20px;
+        }
+        
+        .controls-panel {
+            background: var(--bg-secondary);
+            border-radius: 20px;
+            padding: 30px;
+            border: 2px solid var(--border-color);
+            box-shadow: 0 20px 60px var(--shadow-deep);
+            max-height: calc(100vh - 180px);
+            overflow-y: auto;
+        }
+        
+        .control-group {
+            margin-bottom: 20px;
+        }
+        
+        .control-group label {
+            display: block;
+            color: var(--text-primary);
+            font-size: 0.85rem;
+            margin-bottom: 8px;
+            font-weight: 500;
+        }
+        
+        .control-group input,
+        .control-group select {
+            width: 100%;
+            padding: 10px;
+            background: var(--bg-primary);
+            border: 1px solid var(--border-color);
+            border-radius: 8px;
+            color: var(--text-primary);
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 0.85rem;
+            transition: all 0.3s ease;
+        }
+        
+        .control-group input:focus,
+        .control-group select:focus {
+            outline: none;
+            border-color: var(--accent-primary);
+            box-shadow: 0 0 10px var(--shadow-glow);
+        }
+        
+        .simulate-btn {
+            background: linear-gradient(135deg, var(--accent-primary), #cc2952);
+            color: var(--text-primary);
+            border: none;
+            border-radius: 10px;
+            padding: 14px 28px;
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 1rem;
+            font-weight: 700;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            width: 100%;
+            margin-top: 10px;
+        }
+        
+        .simulate-btn:hover {
+            background: linear-gradient(135deg, #ff4477, var(--accent-primary));
+            box-shadow: 0 0 25px var(--shadow-glow);
+            transform: translateY(-2px);
+        }
+        
+        .results-section {
+            background: var(--bg-tertiary);
+            padding: 20px;
+            border-radius: 12px;
+            margin-top: 20px;
+            border-left: 4px solid var(--accent-primary);
+        }
+        
+        .results-section h3 {
+            color: var(--accent-primary);
+            font-size: 1rem;
+            margin-bottom: 15px;
+            font-family: 'Orbitron', sans-serif;
+        }
+        
+        .result-item {
+            background: var(--bg-primary);
+            padding: 12px;
+            border-radius: 8px;
+            margin-bottom: 10px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        
+        .result-label {
+            color: var(--text-secondary);
+            font-size: 0.85rem;
+        }
+        
+        .result-value {
+            color: var(--accent-primary);
+            font-weight: 600;
+            font-size: 0.9rem;
+        }
+        
+        .section-title {
+            color: var(--accent-primary);
+            font-size: 0.9rem;
+            font-weight: 600;
+            margin-bottom: 15px;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            border-bottom: 2px solid var(--border-color);
+            padding-bottom: 10px;
+        }
+        
+        .info-box {
+            background: var(--bg-tertiary);
+            padding: 15px;
+            border-radius: 8px;
+            margin-bottom: 20px;
+            border-left: 4px solid var(--accent-info);
+        }
+        
+        .info-box p {
+            color: var(--text-secondary);
+            font-size: 0.8rem;
+            line-height: 1.5;
+        }
+        
+        .grid-2 {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 15px;
+        }
+        
+        #fluidCanvas {
+            width: 100%;
+            height: 400px;
+            border-radius: 8px;
+            background: linear-gradient(180deg, #1a1f2e 0%, #0a0e14 100%);
+        }
+        
+        .legend {
+            display: flex;
+            justify-content: space-around;
+            margin-top: 15px;
+            padding: 15px;
+            background: var(--bg-tertiary);
+            border-radius: 8px;
+        }
+        
+        .legend-item {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            font-size: 0.8rem;
+        }
+        
+        .legend-color {
+            width: 20px;
+            height: 20px;
+            border-radius: 4px;
+        }
+        
+        ::-webkit-scrollbar {
+            width: 8px;
+        }
+        
+        ::-webkit-scrollbar-track {
+            background: var(--bg-tertiary);
+            border-radius: 4px;
+        }
+        
+        ::-webkit-scrollbar-thumb {
+            background: var(--accent-primary);
+            border-radius: 4px;
+        }
+        
+        @media (max-width: 1200px) {
+            .simulation-grid {
+                grid-template-columns: 1fr;
+            }
+            
+            .controls-panel {
+                max-height: none;
+            }
+        }
+    </style>
+</head>
+<body>
+    <a href="index.html" class="back-btn">← Retour au Menu</a>
+    
+    <div class="container">
+        <div class="header">
+            <h1>🔥 SIMULATION THERMO & FLUIDES</h1>
+            <p>Modélisation des phénomènes thermodynamiques et de mécanique des fluides</p>
+        </div>
+        
+        <div class="tabs">
+            <button class="tab-btn active" onclick="showTab('thermodynamics')">🌡️ Thermodynamique</button>
+            <button class="tab-btn" onclick="showTab('fluids')">💧 Mécanique des Fluides</button>
+            <button class="tab-btn" onclick="showTab('heat')">🔥 Transferts Thermiques</button>
+        </div>
+        
+        <!-- TAB 1: THERMODYNAMIQUE -->
+        <div id="thermodynamics" class="tab-content active">
+            <div class="simulation-grid">
+                <div class="visualization-section">
+                    <h2 class="section-title">📊 Diagramme Thermodynamique</h2>
+                    <div class="canvas-container">
+                        <canvas id="thermoCanvas"></canvas>
+                    </div>
+                    
+                    <div class="results-section">
+                        <h3>📋 Résultats de Calcul</h3>
+                        <div id="thermoResults"></div>
+                    </div>
+                </div>
+                
+                <div class="controls-panel">
+                    <h3 class="section-title">⚙️ Paramètres du Système</h3>
+                    
+                    <div class="info-box">
+                        <p>💡 Simulez des transformations thermodynamiques et calculez les variations d'entropie, enthalpie, énergie interne et travail.</p>
+                    </div>
+                    
+                    <div class="control-group">
+                        <label>Type de Transformation</label>
+                        <select id="transformationType">
+                            <option value="isotherme">Isotherme (T = constante)</option>
+                            <option value="adiabatique">Adiabatique (Q = 0)</option>
+                            <option value="isobare">Isobare (P = constante)</option>
+                            <option value="isochore">Isochore (V = constante)</option>
+                        </select>
+                    </div>
+                    
+                    <div class="control-group">
+                        <label>Type de Gaz</label>
+                        <select id="gasType">
+                            <option value="1.4">Gaz diatomique (γ = 1.4)</option>
+                            <option value="1.67">Gaz monoatomique (γ = 1.67)</option>
+                            <option value="1.3">Gaz polyatomique (γ = 1.3)</option>
+                        </select>
+                    </div>
+                    
+                    <div class="grid-2">
+                        <div class="control-group">
+                            <label>Pression Initiale (Pa)</label>
+                            <input type="number" id="P1" value="101325" step="1000">
+                        </div>
+                        <div class="control-group">
+                            <label>Volume Initial (m³)</label>
+                            <input type="number" id="V1" value="1" step="0.1">
+                        </div>
+                    </div>
+                    
+                    <div class="grid-2">
+                        <div class="control-group">
+                            <label>Pression Finale (Pa)</label>
+                            <input type="number" id="P2" value="202650" step="1000">
+                        </div>
+                        <div class="control-group">
+                            <label>Volume Final (m³)</label>
+                            <input type="number" id="V2" value="0.5" step="0.1">
+                        </div>
+                    </div>
+                    
+                    <div class="control-group">
+                        <label>Température Initiale (K)</label>
+                        <input type="number" id="T1" value="300" step="10">
+                    </div>
+                    
+                    <div class="control-group">
+                        <label>Nombre de moles (mol)</label>
+                        <input type="number" id="moles" value="1" step="0.1">
+                    </div>
+                    
+                    <button class="simulate-btn" onclick="simulateThermodynamics()">🔬 Simuler</button>
+                </div>
+            </div>
+        </div>
+        
+        <!-- TAB 2: MÉCANIQUE DES FLUIDES -->
+        <div id="fluids" class="tab-content">
+            <div class="simulation-grid">
+                <div class="visualization-section">
+                    <h2 class="section-title">💧 Visualisation de l'Écoulement</h2>
+                    <div class="canvas-container">
+                        <canvas id="fluidCanvas"></canvas>
+                    </div>
+                    
+                    <div class="legend">
+                        <div class="legend-item">
+                            <div class="legend-color" style="background: linear-gradient(90deg, blue, cyan, green, yellow, red);"></div>
+                            <span>Gradient de Pression</span>
+                        </div>
+                    </div>
+                    
+                    <div class="results-section">
+                        <h3>📋 Paramètres d'Écoulement</h3>
+                        <div id="fluidResults"></div>
+                    </div>
+                </div>
+                
+                <div class="controls-panel">
+                    <h3 class="section-title">⚙️ Configuration de l'Écoulement</h3>
+                    
+                    <div class="info-box">
+                        <p>💡 Simulez des écoulements de fluides et visualisez les champs de pression, vitesse et température.</p>
+                    </div>
+                    
+                    <div class="control-group">
+                        <label>Type d'Écoulement</label>
+                        <select id="flowType">
+                            <option value="laminar">Laminaire (Re < 2300)</option>
+                            <option value="turbulent">Turbulent (Re > 4000)</option>
+                            <option value="transition">Transition (2300 < Re < 4000)</option>
+                        </select>
+                    </div>
+                    
+                    <div class="control-group">
+                        <label>Géométrie</label>
+                        <select id="geometry">
+                            <option value="pipe">Conduite Circulaire</option>
+                            <option value="channel">Canal Rectangulaire</option>
+                            <option value="annular">Espace Annulaire</option>
+                        </select>
+                    </div>
+                    
+                    <div class="grid-2">
+                        <div class="control-group">
+                            <label>Vitesse d'Entrée (m/s)</label>
+                            <input type="number" id="velocity" value="2" step="0.1">
+                        </div>
+                        <div class="control-group">
+                            <label>Diamètre (m)</label>
+                            <input type="number" id="diameter" value="0.1" step="0.01">
+                        </div>
+                    </div>
+                    
+                    <div class="grid-2">
+                        <div class="control-group">
+                            <label>Densité (kg/m³)</label>
+                            <input type="number" id="density" value="1000" step="10">
+                        </div>
+                        <div class="control-group">
+                            <label>Viscosité (Pa·s)</label>
+                            <input type="number" id="viscosity" value="0.001" step="0.0001">
+                        </div>
+                    </div>
+                    
+                    <div class="control-group">
+                        <label>Longueur de la Conduite (m)</label>
+                        <input type="number" id="length" value="10" step="1">
+                    </div>
+                    
+                    <div class="control-group">
+                        <label>Rugosité Relative</label>
+                        <input type="number" id="roughness" value="0.00015" step="0.00001">
+                    </div>
+                    
+                    <button class="simulate-btn" onclick="simulateFluidFlow()">💨 Simuler l'Écoulement</button>
+                </div>
+            </div>
+        </div>
+        
+        <!-- TAB 3: TRANSFERTS THERMIQUES -->
+        <div id="heat" class="tab-content">
+            <div class="simulation-grid">
+                <div class="visualization-section">
+                    <h2 class="section-title">🔥 Profil de Température</h2>
+                    <div class="canvas-container">
+                        <canvas id="heatCanvas"></canvas>
+                    </div>
+                    
+                    <div class="results-section">
+                        <h3>📋 Flux et Coefficients</h3>
+                        <div id="heatResults"></div>
+                    </div>
+                </div>
+                
+                <div class="controls-panel">
+                    <h3 class="section-title">⚙️ Paramètres de Transfert</h3>
+                    
+                    <div class="info-box">
+                        <p>💡 Calculez les transferts de chaleur par conduction, convection et rayonnement.</p>
+                    </div>
+                    
+                    <div class="control-group">
+                        <label>Mode de Transfert</label>
+                        <select id="heatMode">
+                            <option value="conduction">Conduction</option>
+                            <option value="convection">Convection</option>
+                            <option value="radiation">Rayonnement</option>
+                            <option value="combined">Combiné</option>
+                        </select>
+                    </div>
+                    
+                    <div class="control-group">
+                        <label>Matériau</label>
+                        <select id="material">
+                            <option value="50">Cuivre (k = 400 W/m·K)</option>
+                            <option value="15">Acier (k = 50 W/m·K)</option>
+                            <option value="0.8">Béton (k = 1.4 W/m·K)</option>
+                            <option value="0.04">Laine de verre (k = 0.04 W/m·K)</option>
+                        </select>
+                    </div>
+                    
+                    <div class="grid-2">
+                        <div class="control-group">
+                            <label>Température Chaude (°C)</label>
+                            <input type="number" id="Thot" value="100" step="5">
+                        </div>
+                        <div class="control-group">
+                            <label>Température Froide (°C)</label>
+                            <input type="number" id="Tcold" value="20" step="5">
+                        </div>
+                    </div>
+                    
+                    <div class="grid-2">
+                        <div class="control-group">
+                            <label>Épaisseur (m)</label>
+                            <input type="number" id="thickness" value="0.1" step="0.01">
+                        </div>
+                        <div class="control-group">
+                            <label>Surface (m²)</label>
+                            <input type="number" id="area" value="1" step="0.1">
+                        </div>
+                    </div>
+                    
+                    <div class="control-group">
+                        <label>Coefficient de Convection (W/m²·K)</label>
+                        <input type="number" id="hConv" value="10" step="1">
+                    </div>
+                    
+                    <div class="control-group">
+                        <label>Émissivité (0-1)</label>
+                        <input type="number" id="emissivity" value="0.9" step="0.1" min="0" max="1">
+                    </div>
+                    
+                    <button class="simulate-btn" onclick="simulateHeatTransfer()">🌡️ Calculer le Transfert</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const R = 8.314; // Constante des gaz parfaits J/(mol·K)
+        const sigma = 5.67e-8; // Constante de Stefan-Boltzmann W/(m²·K⁴)
+        
+        let thermoChart = null;
+        let fluidChart = null;
+        let heatChart = null;
+        
+        // GESTION DES ONGLETS
+        function showTab(tabName) {
+            // Cacher tous les onglets
+            document.querySelectorAll('.tab-content').forEach(tab => {
+                tab.classList.remove('active');
+            });
+            
+            // Désactiver tous les boutons
+            document.querySelectorAll('.tab-btn').forEach(btn => {
+                btn.classList.remove('active');
+            });
+            
+            // Activer l'onglet sélectionné
+            document.getElementById(tabName).classList.add('active');
+            event.target.classList.add('active');
+        }
+        
+        // SIMULATION THERMODYNAMIQUE
+        function simulateThermodynamics() {
+            const type = document.getElementById('transformationType').value;
+            const gamma = parseFloat(document.getElementById('gasType').value);
+            const P1 = parseFloat(document.getElementById('P1').value);
+            const V1 = parseFloat(document.getElementById('V1').value);
+            const P2 = parseFloat(document.getElementById('P2').value);
+            const V2 = parseFloat(document.getElementById('V2').value);
+            const T1 = parseFloat(document.getElementById('T1').value);
+            const n = parseFloat(document.getElementById('moles').value);
+            
+            let results = {};
+            
+            // Calcul selon le type de transformation
+            if (type === 'isotherme') {
+                const T2 = T1;
+                const W = n * R * T1 * Math.log(V2 / V1);
+                const Q = W;
+                const deltaU = 0;
+                const deltaS = n * R * Math.log(V2 / V1);
+                
+                results = {
+                    'Température Finale': `${T2.toFixed(2)} K`,
+                    'Travail': `${W.toFixed(2)} J`,
+                    'Chaleur': `${Q.toFixed(2)} J`,
+                    'ΔU (Énergie Interne)': `${deltaU.toFixed(2)} J`,
+                    'ΔS (Entropie)': `${deltaS.toFixed(4)} J/K`,
+                    'Type': 'Isotherme (T = cte)'
+                };
+            } else if (type === 'adiabatique') {
+                const T2 = T1 * Math.pow(V1/V2, gamma - 1);
+                const Cv = R / (gamma - 1);
+                const deltaU = n * Cv * (T2 - T1);
+                const W = -deltaU;
+                const Q = 0;
+                const deltaS = 0;
+                
+                results = {
+                    'Température Finale': `${T2.toFixed(2)} K`,
+                    'Travail': `${W.toFixed(2)} J`,
+                    'Chaleur': `${Q.toFixed(2)} J`,
+                    'ΔU (Énergie Interne)': `${deltaU.toFixed(2)} J`,
+                    'ΔS (Entropie)': `${deltaS.toFixed(4)} J/K`,
+                    'Type': 'Adiabatique (Q = 0)'
+                };
+            } else if (type === 'isobare') {
+                const T2 = T1 * (V2 / V1);
+                const Cp = gamma * R / (gamma - 1);
+                const Q = n * Cp * (T2 - T1);
+                const W = P1 * (V2 - V1);
+                const deltaU = Q - W;
+                const deltaS = n * Cp * Math.log(T2 / T1);
+                
+                results = {
+                    'Température Finale': `${T2.toFixed(2)} K`,
+                    'Travail': `${W.toFixed(2)} J`,
+                    'Chaleur': `${Q.toFixed(2)} J`,
+                    'ΔU (Énergie Interne)': `${deltaU.toFixed(2)} J`,
+                    'ΔS (Entropie)': `${deltaS.toFixed(4)} J/K`,
+                    'Type': 'Isobare (P = cte)'
+                };
+            } else if (type === 'isochore') {
+                const T2 = T1 * (P2 / P1);
+                const Cv = R / (gamma - 1);
+                const Q = n * Cv * (T2 - T1);
+                const W = 0;
+                const deltaU = Q;
+                const deltaS = n * Cv * Math.log(T2 / T1);
+                
+                results = {
+                    'Température Finale': `${T2.toFixed(2)} K`,
+                    'Travail': `${W.toFixed(2)} J`,
+                    'Chaleur': `${Q.toFixed(2)} J`,
+                    'ΔU (Énergie Interne)': `${deltaU.toFixed(2)} J`,
+                    'ΔS (Entropie)': `${deltaS.toFixed(4)} J/K`,
+                    'Type': 'Isochore (V = cte)'
+                };
+            }
+            
+            displayThermoResults(results);
+            plotThermoDiagram(type, P1, V1, P2, V2, gamma);
+        }
+        
+        function displayThermoResults(results) {
+            const container = document.getElementById('thermoResults');
+            container.innerHTML = '';
+            
+            for (const [key, value] of Object.entries(results)) {
+                const item = document.createElement('div');
+                item.className = 'result-item';
+                item.innerHTML = `
+                    <span class="result-label">${key}</span>
+                    <span class="result-value">${value}</span>
+                `;
+                container.appendChild(item);
+            }
+        }
+        
+        function plotThermoDiagram(type, P1, V1, P2, V2, gamma) {
+            const ctx = document.getElementById('thermoCanvas').getContext('2d');
+            
+            // Générer la courbe
+            const points = 100;
+            const volumes = [];
+            const pressures = [];
+            
+            for (let i = 0; i <= points; i++) {
+                const V = V1 + (V2 - V1) * i / points;
+                volumes.push(V.toFixed(3));
+                
+                let P;
+                if (type === 'isotherme') {
+                    P = P1 * V1 / V;
+                } else if (type === 'adiabatique') {
+                    P = P1 * Math.pow(V1 / V, gamma);
+                } else if (type === 'isobare') {
+                    P = P1;
+                } else if (type === 'isochore') {
+                    if (i === 0) P = P1;
+                    else if (i === points) P = P2;
+                    else P = null;
+                } else {
+                    P = P1 + (P2 - P1) * i / points;
+                }
+                
+                pressures.push(P);
+            }
+            
+            if (thermoChart) {
+                thermoChart.destroy();
+            }
+            
+            thermoChart = new Chart(ctx, {
+                type: 'line',
+                data: {
+                    labels: volumes,
+                    datasets: [{
+                        label: `Transformation ${type}`,
+                        data: pressures,
+                        borderColor: '#ff3366',
+                        backgroundColor: 'rgba(255, 51, 102, 0.1)',
+                        borderWidth: 3,
+                        pointRadius: 0,
+                        pointHoverRadius: 6,
+                        tension: 0.1,
+                        spanGaps: false
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: true,
+                    plugins: {
+                        legend: {
+                            display: true,
+                            labels: {
+                                color: '#e6e9f0',
+                                font: { size: 14, family: "'JetBrains Mono', monospace" }
+                            }
+                        },
+                        title: {
+                            display: true,
+                            text: 'Diagramme P-V (Pression-Volume)',
+                            color: '#ff3366',
+                            font: { size: 18, family: "'Orbitron', sans-serif", weight: 'bold' }
+                        }
+                    },
+                    scales: {
+                        x: {
+                            title: {
+                                display: true,
+                                text: 'Volume (m³)',
+                                color: '#ff3366',
+                                font: { size: 14, weight: 'bold' }
+                            },
+                            ticks: { color: '#8a95a8' },
+                            grid: { color: '#2a3441' }
+                        },
+                        y: {
+                            title: {
+                                display: true,
+                                text: 'Pression (Pa)',
+                                color: '#ff3366',
+                                font: { size: 14, weight: 'bold' }
+                            },
+                            ticks: { color: '#8a95a8' },
+                            grid: { color: '#2a3441' }
+                        }
+                    }
+                }
+            });
+        }
+        
+        // SIMULATION MÉCANIQUE DES FLUIDES
+        function simulateFluidFlow() {
+            const velocity = parseFloat(document.getElementById('velocity').value);
+            const diameter = parseFloat(document.getElementById('diameter').value);
+            const density = parseFloat(document.getElementById('density').value);
+            const viscosity = parseFloat(document.getElementById('viscosity').value);
+            const length = parseFloat(document.getElementById('length').value);
+            const roughness = parseFloat(document.getElementById('roughness').value);
+            
+            // Calcul du nombre de Reynolds
+            const Re = (density * velocity * diameter) / viscosity;
+            
+            // Détermination du type d'écoulement
+            let flowRegime;
+            if (Re < 2300) {
+                flowRegime = 'Laminaire';
+            } else if (Re > 4000) {
+                flowRegime = 'Turbulent';
+            } else {
+                flowRegime = 'Transition';
+            }
+            
+            // Calcul du coefficient de frottement
+            let f;
+            if (Re < 2300) {
+                // Formule de Hagen-Poiseuille pour écoulement laminaire
+                f = 64 / Re;
+            } else {
+                // Formule de Colebrook pour écoulement turbulent (approximation)
+                f = 0.25 / Math.pow(Math.log10(roughness / 3.7 + 5.74 / Math.pow(Re, 0.9)), 2);
+            }
+            
+            // Calcul de la perte de charge
+            const deltaP = f * (length / diameter) * (density * velocity * velocity / 2);
+            
+            // Calcul du débit volumique
+            const area = Math.PI * diameter * diameter / 4;
+            const Q = velocity * area;
+            
+            // Calcul de la puissance de pompage
+            const power = deltaP * Q;
+            
+            const results = {
+                'Nombre de Reynolds': Re.toFixed(2),
+                'Régime d\'Écoulement': flowRegime,
+                'Coefficient de Frottement': f.toFixed(6),
+                'Perte de Charge': `${deltaP.toFixed(2)} Pa`,
+                'Débit Volumique': `${(Q * 3600).toFixed(4)} m³/h`,
+                'Puissance Requise': `${power.toFixed(2)} W`
+            };
+            
+            displayFluidResults(results);
+            plotFluidVisualization(velocity, length, deltaP);
+        }
+        
+        function displayFluidResults(results) {
+            const container = document.getElementById('fluidResults');
+            container.innerHTML = '';
+            
+            for (const [key, value] of Object.entries(results)) {
+                const item = document.createElement('div');
+                item.className = 'result-item';
+                item.innerHTML = `
+                    <span class="result-label">${key}</span>
+                    <span class="result-value">${value}</span>
+                `;
+                container.appendChild(item);
+            }
+        }
+        
+        function plotFluidVisualization(velocity, length, deltaP) {
+            const ctx = document.getElementById('fluidCanvas').getContext('2d');
+            
+            // Créer un gradient de pression le long de la conduite
+            const points = 50;
+            const positions = [];
+            const pressures = [];
+            
+            for (let i = 0; i <= points; i++) {
+                const x = i / points * length;
+                positions.push(x.toFixed(2));
+                
+                // Pression diminue linéairement
+                const P = deltaP * (1 - i / points);
+                pressures.push(P);
+            }
+            
+            if (fluidChart) {
+                fluidChart.destroy();
+            }
+            
+            fluidChart = new Chart(ctx, {
+                type: 'line',
+                data: {
+                    labels: positions,
+                    datasets: [{
+                        label: 'Gradient de Pression',
+                        data: pressures,
+                        borderColor: '#00d4ff',
+                        backgroundColor: 'rgba(0, 212, 255, 0.2)',
+                        borderWidth: 3,
+                        pointRadius: 0,
+                        fill: true,
+                        tension: 0
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: true,
+                    plugins: {
+                        legend: {
+                            display: true,
+                            labels: {
+                                color: '#e6e9f0',
+                                font: { size: 14, family: "'JetBrains Mono', monospace" }
+                            }
+                        },
+                        title: {
+                            display: true,
+                            text: 'Distribution de Pression le long de la Conduite',
+                            color: '#00d4ff',
+                            font: { size: 18, family: "'Orbitron', sans-serif", weight: 'bold' }
+                        }
+                    },
+                    scales: {
+                        x: {
+                            title: {
+                                display: true,
+                                text: 'Position (m)',
+                                color: '#00d4ff',
+                                font: { size: 14, weight: 'bold' }
+                            },
+                            ticks: { color: '#8a95a8' },
+                            grid: { color: '#2a3441' }
+                        },
+                        y: {
+                            title: {
+                                display: true,
+                                text: 'Pression (Pa)',
+                                color: '#00d4ff',
+                                font: { size: 14, weight: 'bold' }
+                            },
+                            ticks: { color: '#8a95a8' },
+                            grid: { color: '#2a3441' }
+                        }
+                    }
+                }
+            });
+        }
+        
+        // SIMULATION TRANSFERT THERMIQUE
+        function simulateHeatTransfer() {
+            const mode = document.getElementById('heatMode').value;
+            const k = parseFloat(document.getElementById('material').value);
+            const Thot = parseFloat(document.getElementById('Thot').value);
+            const Tcold = parseFloat(document.getElementById('Tcold').value);
+            const thickness = parseFloat(document.getElementById('thickness').value);
+            const area = parseFloat(document.getElementById('area').value);
+            const h = parseFloat(document.getElementById('hConv').value);
+            const emissivity = parseFloat(document.getElementById('emissivity').value);
+            
+            const ThotK = Thot + 273.15;
+            const TcoldK = Tcold + 273.15;
+            const deltaT = Thot - Tcold;
+            
+            let results = {};
+            
+            if (mode === 'conduction') {
+                // Loi de Fourier
+                const q = k * area * deltaT / thickness;
+                const R_thermal = thickness / (k * area);
+                
+                results = {
+                    'Flux de Chaleur': `${q.toFixed(2)} W`,
+                    'Densité de Flux': `${(q/area).toFixed(2)} W/m²`,
+                    'Résistance Thermique': `${R_thermal.toFixed(6)} K/W`,
+                    'Conductivité': `${k} W/m·K`,
+                    'Mode': 'Conduction'
+                };
+            } else if (mode === 'convection') {
+                // Loi de Newton
+                const q = h * area * deltaT;
+                
+                results = {
+                    'Flux de Chaleur': `${q.toFixed(2)} W`,
+                    'Densité de Flux': `${(q/area).toFixed(2)} W/m²`,
+                    'Coefficient h': `${h} W/m²·K`,
+                    'ΔT': `${deltaT.toFixed(2)} °C`,
+                    'Mode': 'Convection'
+                };
+            } else if (mode === 'radiation') {
+                // Loi de Stefan-Boltzmann
+                const q = emissivity * sigma * area * (Math.pow(ThotK, 4) - Math.pow(TcoldK, 4));
+                
+                results = {
+                    'Flux de Chaleur': `${q.toFixed(2)} W`,
+                    'Densité de Flux': `${(q/area).toFixed(2)} W/m²`,
+                    'Émissivité': emissivity.toFixed(2),
+                    'T₁': `${ThotK.toFixed(2)} K`,
+                    'T₂': `${TcoldK.toFixed(2)} K`,
+                    'Mode': 'Rayonnement'
+                };
+            } else if (mode === 'combined') {
+                // Transfert combiné
+                const q_cond = k * area * deltaT / thickness;
+                const q_conv = h * area * deltaT;
+                const q_rad = emissivity * sigma * area * (Math.pow(ThotK, 4) - Math.pow(TcoldK, 4));
+                const q_total = q_cond + q_conv + q_rad;
+                
+                results = {
+                    'Flux Total': `${q_total.toFixed(2)} W`,
+                    'Conduction': `${q_cond.toFixed(2)} W`,
+                    'Convection': `${q_conv.toFixed(2)} W`,
+                    'Rayonnement': `${q_rad.toFixed(2)} W`,
+                    'Mode': 'Combiné'
+                };
+            }
+            
+            displayHeatResults(results);
+            plotTemperatureProfile(Thot, Tcold, thickness);
+        }
+        
+        function displayHeatResults(results) {
+            const container = document.getElementById('heatResults');
+            container.innerHTML = '';
+            
+            for (const [key, value] of Object.entries(results)) {
+                const item = document.createElement('div');
+                item.className = 'result-item';
+                item.innerHTML = `
+                    <span class="result-label">${key}</span>
+                    <span class="result-value">${value}</span>
+                `;
+                container.appendChild(item);
+            }
+        }
+        
+        function plotTemperatureProfile(Thot, Tcold, thickness) {
+            const ctx = document.getElementById('heatCanvas').getContext('2d');
+            
+            const points = 50;
+            const positions = [];
+            const temperatures = [];
+            
+            for (let i = 0; i <= points; i++) {
+                const x = i / points * thickness;
+                positions.push((x * 1000).toFixed(1)); // Convertir en mm
+                
+                // Profil linéaire pour la conduction
+                const T = Thot - (Thot - Tcold) * i / points;
+                temperatures.push(T);
+            }
+            
+            if (heatChart) {
+                heatChart.destroy();
+            }
+            
+            heatChart = new Chart(ctx, {
+                type: 'line',
+                data: {
+                    labels: positions,
+                    datasets: [{
+                        label: 'Profil de Température',
+                        data: temperatures,
+                        borderColor: '#ffaa00',
+                        backgroundColor: 'rgba(255, 170, 0, 0.2)',
+                        borderWidth: 3,
+                        pointRadius: 0,
+                        fill: true,
+                        tension: 0
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: true,
+                    plugins: {
+                        legend: {
+                            display: true,
+                            labels: {
+                                color: '#e6e9f0',
+                                font: { size: 14, family: "'JetBrains Mono', monospace" }
+                            }
+                        },
+                        title: {
+                            display: true,
+                            text: 'Distribution de Température dans le Matériau',
+                            color: '#ffaa00',
+                            font: { size: 18, family: "'Orbitron', sans-serif", weight: 'bold' }
+                            }
+                    },
+                    scales: {
+                        x: {
+                            title: {
+                                display: true,
+                                text: 'Position (mm)',
+                                color: '#ffaa00',
+                                font: { size: 14, weight: 'bold' }
+                            },
+                            ticks: { color: '#8a95a8' },
+                            grid: { color: '#2a3441' }
+                        },
+                        y: {
+                            title: {
+                                display: true,
+                                text: 'Température (°C)',
+                                color: '#ffaa00',
+                                font: { size: 14, weight: 'bold' }
+                            },
+                            ticks: { color: '#8a95a8' },
+                            grid: { color: '#2a3441' }
+                        }
+                    }
+                }
+            });
+        }
+        
+        // Initialiser avec la première simulation
+        window.onload = function() {
+            simulateThermodynamics();
+        };
+    </script>
+</body>
+</html>
